@@ -1,5 +1,7 @@
 # Architectural decisions
 
+The code is the source of truth. Each record here is a dated snapshot of a plan Alexis agreed before the work. It explains why; it stays as written after its change merges. When a record and the code disagree, the code wins.
+
 The authoritative historical records are the [dated decision log](../decision-log.md). Preserve those dates, rationale and supersession notes; this directory adds an entry point without renumbering or inventing past ADRs.
 
 New consequential decisions may use `NNNN-<decision>.md`, starting at `0001`, with status, context, decision, alternatives and consequences. Reference relevant dated entries. Record a reversal as a new superseding decision, and update current behavior separately in [technical documentation](../technical/architecture.md).
