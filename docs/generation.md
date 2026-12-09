@@ -206,7 +206,7 @@ On a pull request whose migration drops a unique key or renames a column, the jo
 
 Package: `gen/config`. Runtime: `core/config`.
 
-Source: a plain Go struct. Struct tags declare each setting, and the field's doc comment is its description.
+Source: a plain Go struct. Struct tags declare each setting, and the field's doc comment is its description. A field of another package takes its description from that package's source file, so generation fails when that file cannot be read rather than writing an empty description ([troubleshooting](development/troubleshooting.md#nanostack-gen-config-empties-the-descriptions-of-framework-settings)).
 
 - `config:"name[,optional]"` names the setting in lower snake case. Nested structs add a path segment (`billing.due_days`). Every exported field needs one; `config:"-"` skips a field.
 - `env:"NAME"` overrides the environment variable, derived from the path by default (`BILLING_DUE_DAYS`).

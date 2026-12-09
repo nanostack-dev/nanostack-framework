@@ -10,6 +10,7 @@ import (
 	"go/types"
 	"os"
 	"path/filepath"
+	"slices"
 
 	"golang.org/x/tools/go/gcexportdata"
 	"golang.org/x/tools/go/packages"
@@ -32,8 +33,9 @@ import (
 // go/packages does for a load without an overlay.
 //
 // A load without an overlay, without types, or with NeedDeps goes to
-// packages.Load unchanged.
+// packages.Load, with the same source-path build flag.
 func Load(cfg *packages.Config, patterns ...string) ([]*packages.Package, error) {
+	cfg = withSourcePaths(cfg)
 	const typed = packages.NeedTypes | packages.NeedTypesInfo | packages.NeedSyntax
 	if len(cfg.Overlay) == 0 || cfg.Mode&typed == 0 || cfg.Mode&packages.NeedDeps != 0 {
 		return packages.Load(cfg, patterns...)
@@ -62,6 +64,24 @@ func Load(cfg *packages.Config, patterns ...string) ([]*packages.Package, error)
 		ld.load(p)
 	}
 	return roots, nil
+}
+
+// withSourcePaths returns a copy of cfg that builds export data with
+// -trimpath=false.
+//
+// The positions of every dependency's objects come from its export data, and
+// a generator reads the source file at those positions: the config generator
+// takes field doc comments from it, and the wire generator names declarations
+// by file. -trimpath, often set in GOFLAGS (go env -w GOFLAGS=-trimpath),
+// rewrites the file names in export data to import paths such as
+// example.com/m@v1.0.0/x.go, which no generator can open. A flag on the
+// command line overrides GOFLAGS, so the generators see the files' real paths
+// whatever the developer's environment says. The flag changes only file names
+// recorded in build outputs, never what compiles.
+func withSourcePaths(cfg *packages.Config) *packages.Config {
+	c := *cfg
+	c.BuildFlags = append(slices.Clip(cfg.BuildFlags), "-trimpath=false")
+	return &c
 }
 
 // need says how a package gets its types.

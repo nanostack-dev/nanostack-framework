@@ -236,7 +236,7 @@ func (l *loader) field(f *types.Var, tag reflect.StructTag, sc scope, seen map[*
 	}
 	s := &setting{
 		path: ft.path, env: ft.env, derivedEnv: ft.derived, name: ft.name, goExpr: goSel, typ: f.Type(),
-		optional: ft.optional, doc: l.fieldDoc(f), at: at,
+		optional: ft.optional, doc: l.fieldDoc(f, at), at: at,
 		def: tag.Get(tagDefault), defEnv: tag.Get(tagDefaultEnv), rawCheck: tag.Get(tagValidate),
 	}
 	if !l.leaf(f, tag, s) {
