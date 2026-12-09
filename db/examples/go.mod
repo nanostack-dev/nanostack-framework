@@ -2,6 +2,8 @@ module github.com/nanostack-dev/nanostack-framework/db/examples
 
 go 1.27
 
+toolchain go1.27.5
+
 require (
 	github.com/lib/pq v1.12.3
 	github.com/nanostack-dev/nanostack-framework/db v0.0.0
