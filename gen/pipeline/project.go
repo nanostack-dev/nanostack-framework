@@ -55,7 +55,7 @@ func readDeclaration(root string) (project.Project, error) {
 		Dir:  filepath.Join(root, projectDir),
 		Fset: fset,
 	}
-	pkgs, err := packages.Load(cfg, ".")
+	pkgs, err := gopkg.Load(cfg, ".")
 	if err != nil {
 		return project.Project{}, gopkg.LoadFailed(projectDir, err)
 	}

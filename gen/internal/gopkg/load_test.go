@@ -116,3 +116,46 @@ func TestLoadWithoutOverlay(t *testing.T) {
 		t.Errorf("errors = %v, B = %v", got.Errors, got.Types.Scope().Lookup("B"))
 	}
 }
+
+// TestLoadKeepsSourcePathsUnderTrimpath checks that the positions of a
+// dependency's objects, which come from its export data, name its source file
+// even when GOFLAGS asks for -trimpath: the generators read doc comments and
+// declarations at those positions. Under -trimpath the export data would name
+// example.com/m/dep/dep.go, which no generator can open.
+func TestLoadKeepsSourcePathsUnderTrimpath(t *testing.T) {
+	t.Setenv("GOFLAGS", "-trimpath")
+	dir := writeModule(t)
+	root := filepath.Join(dir, "root", "root.go")
+	src, err := os.ReadFile(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := filepath.Join(dir, "dep", "dep.go")
+	if resolved, evalErr := filepath.EvalSymlinks(want); evalErr == nil {
+		want = resolved
+	}
+	for name, overlay := range map[string]map[string][]byte{
+		"without overlay": nil,
+		"with overlay":    {root: src},
+	} {
+		t.Run(name, func(t *testing.T) {
+			pkg := load(t, gopkg.Load, dir, overlay)
+			var newFn types.Object
+			for _, obj := range pkg.TypesInfo.Uses {
+				if obj.Name() == "New" && obj.Pkg() != nil && obj.Pkg().Path() == "example.com/m/dep" {
+					newFn = obj
+				}
+			}
+			if newFn == nil {
+				t.Fatalf("root does not use dep.New; errors = %v", pkg.Errors)
+			}
+			got := pkg.Fset.Position(newFn.Pos()).Filename
+			if resolved, evalErr := filepath.EvalSymlinks(got); evalErr == nil {
+				got = resolved
+			}
+			if got != want {
+				t.Errorf("dep.New is declared in %q, want %q", got, want)
+			}
+		})
+	}
+}
