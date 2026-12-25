@@ -29,15 +29,13 @@ const (
 
 // node is one provided value.
 type node struct {
-	key  string
 	typ  types.Type
 	kind nodeKind
 	p    *provider // nodeFunc, nodeBind; nodeCollect: its first declaration
 	expr string    // nodeBuiltin: the Go expression that yields the value
 	via  string    // nodeBuiltin, nodeAmbiguous: what provides it, for messages
 
-	members []*node     // nodeCollect: one nodeFunc per member, in declaration order
-	decls   []*provider // nodeCollect: every nano.Collect[T] that declares it
+	members []*node // nodeCollect: one nodeFunc per member, in declaration order
 
 	state     visitState
 	deps      []*node // nodeFunc, nodeBind: one per provider parameter; nodeCollect: members
@@ -111,7 +109,7 @@ func (g *graph) addItems() {
 			coll = g.addCollection(p)
 		case kindMember:
 			if coll != nil {
-				member := &node{key: fmt.Sprintf("member#%d", p.order), typ: p.out, kind: nodeFunc, p: p}
+				member := &node{typ: p.out, kind: nodeFunc, p: p}
 				coll.members = append(coll.members, member)
 			}
 		}
@@ -123,7 +121,7 @@ func (g *graph) addItems() {
 func (g *graph) walk() {
 	for _, n := range g.nodes {
 		if n.kind == nodeFunc {
-			n.root = g.implements(n.typ, g.m.ifaces.runner) || g.implements(n.typ, g.m.ifaces.starter)
+			n.root = types.Implements(n.typ, g.m.ifaces.runner) || types.Implements(n.typ, g.m.ifaces.starter)
 		}
 	}
 	for _, p := range g.m.items {
@@ -159,18 +157,17 @@ func (g *graph) invokeFor(p *provider) *invoke {
 func (g *graph) addBuiltins() {
 	m := g.m
 	g.nodes["context.Context"] = &node{
-		key:  "context.Context",
 		kind: nodeBuiltin,
 		expr: "ctx",
 		via:  "Build's ctx argument",
 	}
 	appKey := key(m.appType)
-	g.nodes[appKey] = &node{key: appKey, typ: m.appType, kind: nodeBuiltin, expr: "app", via: "Build (the App itself)"}
+	g.nodes[appKey] = &node{typ: m.appType, kind: nodeBuiltin, expr: "app", via: "Build (the App itself)"}
 	if m.config == nil {
 		return
 	}
 	cfgKey := key(m.config)
-	g.nodes[cfgKey] = &node{key: cfgKey, typ: m.config, kind: nodeBuiltin, expr: "cfg", via: "Build's cfg argument"}
+	g.nodes[cfgKey] = &node{typ: m.config, kind: nodeBuiltin, expr: "cfg", via: "Build's cfg argument"}
 	st, ok := m.config.Underlying().(*types.Struct)
 	if !ok {
 		return // lookupConfig accepts struct types only
@@ -191,7 +188,7 @@ func (g *graph) addConfigField(f *types.Var) {
 	}
 	switch existing := g.nodes[k]; {
 	case existing == nil:
-		g.nodes[k] = &node{key: k, typ: f.Type(), kind: nodeBuiltin, expr: "cfg." + f.Name(), via: via}
+		g.nodes[k] = &node{typ: f.Type(), kind: nodeBuiltin, expr: "cfg." + f.Name(), via: via}
 	case existing.kind == nodeBuiltin && strings.HasPrefix(existing.via, "Config."):
 		existing.kind, existing.via = nodeAmbiguous, existing.via+" and "+via
 	case existing.kind == nodeAmbiguous:
@@ -221,7 +218,7 @@ func (g *graph) addProvider(p *provider) {
 	if p.kind == kindBind {
 		kind = nodeBind
 	}
-	g.nodes[k] = &node{key: k, typ: p.out, kind: kind, p: p}
+	g.nodes[k] = &node{typ: p.out, kind: kind, p: p}
 }
 
 // addCollection returns the node of the []T that p declares. Every
@@ -231,11 +228,10 @@ func (g *graph) addCollection(p *provider) *node {
 	existing := g.nodes[k]
 	switch {
 	case existing == nil:
-		n := &node{key: k, typ: p.out, kind: nodeCollect, p: p, decls: []*provider{p}}
+		n := &node{typ: p.out, kind: nodeCollect, p: p}
 		g.nodes[k] = n
 		return n
 	case existing.kind == nodeCollect:
-		existing.decls = append(existing.decls, p)
 		return existing
 	}
 	g.addProvider(p) // reports the conflict

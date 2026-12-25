@@ -120,36 +120,22 @@ func TestRowWalksJoinedSorts(t *testing.T) {
 
 func walkSummary(t *testing.T, f *fixture, q ItemSummarySearch) []string {
 	t.Helper()
-	var out []string
-	q = q.Limit(1)
-	for range 10 {
-		res := runSummary(t, f, q)
-		for _, r := range res.Items {
-			out = append(out, r.ID)
+	return walkPages(t, func(cursor string) ([]string, string) {
+		res := runSummary(t, f, q.Limit(1).After(cursor))
+		ids := make([]string, len(res.Items))
+		for i, r := range res.Items {
+			ids[i] = r.ID
 		}
-		if res.NextCursor == "" {
-			return out
-		}
-		q = q.After(res.NextCursor)
-	}
-	t.Fatalf("the walk does not end: %v", out)
-	return nil
+		return ids, res.NextCursor
+	})
 }
 
 func walkOwner(t *testing.T, f *fixture, q ItemWithOwnerSearch) []string {
 	t.Helper()
-	var out []string
-	q = q.Limit(1)
-	for range 10 {
-		res := runOwner(t, f, q)
-		out = append(out, ownerIDs(res.Items)...)
-		if res.NextCursor == "" {
-			return out
-		}
-		q = q.After(res.NextCursor)
-	}
-	t.Fatalf("the walk does not end: %v", out)
-	return nil
+	return walkPages(t, func(cursor string) ([]string, string) {
+		res := runOwner(t, f, q.Limit(1).After(cursor))
+		return ownerIDs(res.Items), res.NextCursor
+	})
 }
 
 func ownerIDs(rows []itemWithOwner) []string {

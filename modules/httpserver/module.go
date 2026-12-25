@@ -3,6 +3,7 @@ package httpserver
 import (
 	"context"
 	"errors"
+	"net"
 	"net/http"
 	"slices"
 	"strconv"
@@ -108,19 +109,11 @@ func Register(params Params, options Options) {
 	options = options.withDefaults()
 	var server *http.Server
 	params.Lifecycle.Append(fx.Hook{
-		OnStart: func(context.Context) error {
-			router, err := setupRouter(options, params.Logger, params.Registry)
+		OnStart: func(ctx context.Context) error {
+			handler, err := buildHandler(params, options)
 			if err != nil {
 				return err
 			}
-			handler := http.Handler(router)
-			if options.Handler != nil {
-				handler = options.Handler(router)
-			}
-			for _, v := range slices.Backward(options.Middlewares) {
-				handler = v(handler)
-			}
-			handler = tracingMiddleware(params.TracerProvider)(handler)
 			server = &http.Server{
 				Addr:              ":" + strconv.Itoa(options.Port),
 				Handler:           handler,
@@ -129,9 +122,14 @@ func Register(params Params, options Options) {
 				WriteTimeout:      options.WriteTimeout,
 				IdleTimeout:       options.IdleTimeout,
 			}
+			// Bind before the goroutine, so a port in use fails the start.
+			listener, err := new(net.ListenConfig).Listen(ctx, "tcp", server.Addr)
+			if err != nil {
+				return err
+			}
 			go func() {
 				params.Logger.Info().Int("port", options.Port).Msg("http server started")
-				if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+				if err := server.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
 					params.Logger.Error().Err(err).Msg("http server stopped")
 				}
 			}()
@@ -146,6 +144,23 @@ func Register(params Params, options Options) {
 			return server.Shutdown(shutdownCtx)
 		},
 	})
+}
+
+// buildHandler wraps the router in the application middlewares, and those in
+// the server span.
+func buildHandler(params Params, options Options) (http.Handler, error) {
+	router, err := setupRouter(options, params.Logger, params.Registry)
+	if err != nil {
+		return nil, err
+	}
+	handler := http.Handler(router)
+	if options.Handler != nil {
+		handler = options.Handler(router)
+	}
+	for _, v := range slices.Backward(options.Middlewares) {
+		handler = v(handler)
+	}
+	return tracingMiddleware(params.TracerProvider)(handler), nil
 }
 
 func setupRouter(options Options, logger zerolog.Logger, registry *health.Registry) (*chi.Mux, error) {

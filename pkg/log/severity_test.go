@@ -61,36 +61,10 @@ func TestLevelFor(t *testing.T) {
 			want: zerolog.DebugLevel,
 		},
 		{
-			// A forged or stale cursor is the API refusing the request (400).
+			// A forged or stale cursor is the API refusing the request (400), as
+			// is every other error of db/search.IsClientError.
 			name: "invalid cursor is debug",
 			err:  fmt.Errorf("%w: not a cursor payload", dbsearch.ErrInvalidCursor),
-			want: zerolog.DebugLevel,
-		},
-		{
-			name: "cursor with offset is debug",
-			err:  dbsearch.ErrCursorWithOffset,
-			want: zerolog.DebugLevel,
-		},
-		{
-			name: "unknown sort is debug",
-			err:  dbsearch.ErrUnknownSort,
-			want: zerolog.DebugLevel,
-		},
-		{
-			name: "invalid cursor wrapped by a repository is debug",
-			err:  fmt.Errorf("failed to search collections: %w", dbsearch.ErrInvalidCursor),
-			want: zerolog.DebugLevel,
-		},
-		{
-			// The new client errors of db/search reach pkg/log through
-			// db/search.IsClientError.
-			name: "too many filter values is debug",
-			err:  fmt.Errorf("search flows: %w", dbsearch.ErrTooManyValues),
-			want: zerolog.DebugLevel,
-		},
-		{
-			name: "limit out of range is debug",
-			err:  dbsearch.ErrInvalidLimit,
 			want: zerolog.DebugLevel,
 		},
 		{

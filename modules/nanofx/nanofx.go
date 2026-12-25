@@ -14,7 +14,7 @@ import (
 
 // Context provides ctx as the context.Context of the fx graph. The nano
 // constructors that dial a server take it as their first parameter
-// (nanopg.NewDB, nanocache.NewStore, nanolock.NewClient), and an fx graph has
+// (nanopg.NewDB, cache.NewStore, nanolock.NewClient), and an fx graph has
 // none of its own. Pass the context that the service's signal handling
 // cancels, so a SIGTERM during construction ends the dial instead of waiting
 // for its timeout. The constructors use it only while they build; they do
@@ -49,7 +49,7 @@ type params[T any] struct {
 //     graph provides one, so the legacy /health body reports it.
 //
 // The methods are found on the dynamic type, so a T that is an interface,
-// such as nanocache.Store, gets the lifecycle of the value behind it. A nil
+// such as cache.Store, gets the lifecycle of the value behind it. A nil
 // value registers nothing. Lifecycle also forces the construction of the T.
 func Lifecycle[T any](name string) fx.Option {
 	return fx.Invoke(func(p params[T]) {

@@ -27,6 +27,7 @@ import (
 
 	"github.com/nanostack-dev/nanostack-framework/gen"
 	"github.com/nanostack-dev/nanostack-framework/gen/internal/importset"
+	"github.com/nanostack-dev/nanostack-framework/gen/internal/relpath"
 )
 
 // Options configures one run: the inputs, the output and what Run accepts.
@@ -130,7 +131,7 @@ func generateWith(cfg Options, gp *goPackage) (*Result, error) {
 		return nil, err
 	}
 	g := newGenerator(spec, gp)
-	src, err := g.run(relativeTo(cfg.Dir, cfg.Spec))
+	src, err := g.run(relpath.To(cfg.Dir, cfg.Spec))
 	if err != nil {
 		return nil, err
 	}
@@ -145,21 +146,6 @@ func generateWith(cfg Options, gp *goPackage) (*Result, error) {
 		unused:      spec.Unused(),
 		spec:        cfg.Spec,
 	}, nil
-}
-
-// relativeTo returns path relative to dir, slash-separated, so the header
-// of the generated file is the same on every machine.
-func relativeTo(dir, path string) string {
-	absPath, errPath := filepath.Abs(path)
-	absDir, errDir := filepath.Abs(dir)
-	if errPath != nil || errDir != nil {
-		return path
-	}
-	rel, err := filepath.Rel(absDir, absPath)
-	if err != nil {
-		return path
-	}
-	return filepath.ToSlash(rel)
 }
 
 type method struct {

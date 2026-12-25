@@ -3,6 +3,7 @@
 package torture
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"testing"
@@ -22,7 +23,7 @@ func seedWorkspaced(t *testing.T, db execer, table string, withNull bool) world 
 	for _, ws := range wss {
 		for k := 1; k <= 2; k++ {
 			r := trow{
-				label:  fmt.Sprintf("%s-%s-%d", table, cmpOr(ws, "null"), k),
+				label:  fmt.Sprintf("%s-%s-%d", table, cmp.Or(ws, "null"), k),
 				ws:     ws,
 				wsNull: ws == "",
 				name:   "same",

@@ -97,6 +97,6 @@ func _() {
 		nanorepo.Scope(table.Items.TenantID), nanorepo.Sort(table.Items.Name))
 	nanorepo.Search[model.Items]("NoBase", table.Items, nanorepo.Map(toItem),
 		nanorepo.Scope(table.Items.TenantID), nanorepo.Sort(table.Items.Name))
-	nanorepo.Search[model.Items]("Unused", table.Items, nanorepo.Map(toItem),
+	nanorepo.Search[model.Items]("Gateway", table.Items, nanorepo.Map(toItem),
 		nanorepo.Scope(table.Items.TenantID), nanorepo.Sort(table.Items.Name))
 }

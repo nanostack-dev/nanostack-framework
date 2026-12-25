@@ -11,14 +11,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nanostack-dev/nanostack-framework/core/nano"
 	"github.com/nanostack-dev/nanostack-framework/pg/internal/pgtest"
 	"github.com/nanostack-dev/nanostack-framework/pg/nanomigrate"
 )
 
-// A migration can outlast the App's start timeout, and a process can be
-// stopped mid migration. Only a real database shows whether schema_migrations
-// ends up clean in both cases. The server starts in a container (see
+// A process can be stopped mid migration. Only a real database shows whether
+// schema_migrations ends up clean. The server starts in a container (see
 // pg/internal/pgtest):
 //
 //	go test -tags=integration ./pg/nanomigrate/
@@ -52,35 +50,6 @@ func tableExists(t *testing.T, db *sql.DB, name string) bool {
 		t.Fatal(err)
 	}
 	return exists
-}
-
-// The generated Build runs nano.Invoke functions before App.Start, with the
-// context of nano.Main, which has no deadline. So a migration longer than
-// StartTimeout ends clean, and the App then starts within its timeout.
-func TestRunMigrationSlowerThanTheStartTimeoutEndsClean(t *testing.T) {
-	db := pgtest.Open(t, pgtest.Fresh(t))
-	dir := writeMigrations(t, map[string]string{
-		"1_slow.up.sql":   "SELECT pg_sleep(1); CREATE TABLE it_slow (id int);",
-		"1_slow.down.sql": "DROP TABLE it_slow;",
-	})
-	app := nano.NewApp("migrations-test", nano.AppConfig{StartTimeout: 200 * time.Millisecond})
-
-	startedAt := time.Now()
-	if err := nanomigrate.Run(t.Context(), nanomigrate.NewMigrator(
-		nanomigrate.Config{Enabled: true, BasePath: dir}, db, discard())); err != nil {
-		t.Fatalf("Run: %v", err)
-	}
-	if took := time.Since(startedAt); took < time.Second {
-		t.Fatalf("Run took %s; the test needs a migration longer than the start timeout", took)
-	}
-	if err := app.Start(t.Context()); err != nil {
-		t.Fatalf("start after a 1s migration with a 200ms start timeout: %v", err)
-	}
-	t.Cleanup(func() { _ = app.Stop(context.Background()) })
-
-	if version, dirty := migrationState(t, db); version != 1 || dirty {
-		t.Fatalf("schema_migrations = (%d, dirty=%v), want (1, false)", version, dirty)
-	}
 }
 
 // nano.Main cancels the build context on SIGINT or SIGTERM.
@@ -196,11 +165,8 @@ func TestRunGivesItsConnectionBack(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
 	defer cancel()
+	// The pool stays open too: Run must not close the application's *sql.DB.
 	if err := db.PingContext(ctx); err != nil {
 		t.Fatalf("ping after three Runs with MaxOpenConns=2: %v", err)
-	}
-	// The pool stays open: Run must not close the application's *sql.DB.
-	if err := db.PingContext(t.Context()); err != nil {
-		t.Fatalf("the pool is closed after Run: %v", err)
 	}
 }

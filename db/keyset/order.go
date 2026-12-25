@@ -146,17 +146,10 @@ func normalizeDirection(direction search.SortDirection) search.SortDirection {
 // subquery renders as "alias.table.column" and stays distinct from its base
 // table column.
 func qualifiedName(column jet.Column) string {
-	const marker = " IS NULL"
 	rendered := jet.SELECT(jet.Int(1)).WHERE(column.IS_NULL()).DebugSql()
-	if _, after, ok := strings.Cut(rendered, "WHERE "); ok {
-		if before, _, found := strings.Cut(after, marker); found {
-			return strings.ReplaceAll(strings.Trim(before, "()"), `"`, "")
-		}
-	}
-	if table := column.TableName(); table != "" {
-		return table + "." + column.Name()
-	}
-	return column.Name()
+	_, condition, _ := strings.Cut(rendered, "WHERE ")
+	name, _, _ := strings.Cut(condition, " IS NULL")
+	return strings.ReplaceAll(strings.Trim(name, "()"), `"`, "")
 }
 
 // Signature identifies the ordering, for example

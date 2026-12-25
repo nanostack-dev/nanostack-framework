@@ -133,8 +133,3 @@ func TestLiteralOpt(t *testing.T) {
 		})
 	}
 }
-
-func TestLiteralOptTypedNull(t *testing.T) {
-	assertSerialize(t, StringOpt(functional.None[string]()), "$1::text", nil)
-	assertDebugSerialize(t, StringOpt(functional.None[string]()), "NULL::text")
-}

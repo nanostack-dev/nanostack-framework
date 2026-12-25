@@ -48,6 +48,7 @@ package gendb
 
 import (
 	"bufio"
+	"cmp"
 	"context"
 	"database/sql"
 	"errors"
@@ -120,10 +121,10 @@ type Opener func(ctx context.Context) (db *sql.DB, drop func(), err error)
 
 // WithDefaults returns p with each empty field set to its default.
 func WithDefaults(p project.Postgres) project.Postgres {
-	p.Migrations = orDefault(p.Migrations, DefaultMigrations)
-	p.Out = orDefault(p.Out, DefaultOut)
-	p.Schema = orDefault(p.Schema, DefaultSchema)
-	p.Image = orDefault(p.Image, DefaultImage)
+	p.Migrations = cmp.Or(p.Migrations, DefaultMigrations)
+	p.Out = cmp.Or(p.Out, DefaultOut)
+	p.Schema = cmp.Or(p.Schema, DefaultSchema)
+	p.Image = cmp.Or(p.Image, DefaultImage)
 	return p
 }
 
@@ -134,7 +135,7 @@ type layout struct {
 }
 
 func newLayout(dir string, p project.Postgres) (layout, error) {
-	root, err := filepath.Abs(orDefault(dir, "."))
+	root, err := filepath.Abs(cmp.Or(dir, "."))
 	if err != nil {
 		return layout{}, gen.EnvErrorf("run from a directory that exists", "resolve %s: %v", dir, err)
 	}
@@ -251,7 +252,7 @@ func generate(l layout, opts Options, inputs []line, reason string) ([]gen.File,
 	outputs := make([]line, 0, len(rendered))
 	for _, f := range rendered {
 		files = append(files, gen.File{Path: filepath.Join(l.out, filepath.FromSlash(f.Path)), Data: f.Data})
-		outputs = append(outputs, line{kind: "output", path: f.Path, hash: digest(f.Data)})
+		outputs = append(outputs, line{path: f.Path, hash: digest(f.Data)})
 	}
 	slices.SortFunc(outputs, func(a, b line) int { return strings.Compare(a.path, b.path) })
 	sum := sumFile{inputs: inputs, outputs: outputs}
@@ -476,11 +477,4 @@ func Main(args []string, stdout, stderr io.Writer) int {
 		_, _ = fmt.Fprintf(stdout, "nanostack gen db: wrote %s\n", path)
 	}
 	return gen.Report(stderr, "db", err)
-}
-
-func orDefault(s, def string) string {
-	if s == "" {
-		return def
-	}
-	return s
 }

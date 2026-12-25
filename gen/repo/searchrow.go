@@ -135,12 +135,7 @@ func (c *collector) rowEmbedded(b *builder, f *types.Var, tag string) {
 	}
 	b.row.projs = append(b.row.projs, rowProj{inst: inst})
 	if len(notNull) > 0 {
-		col := inst.table.columns[0]
-		for _, c := range inst.table.columns {
-			if c.field == notNull[0] {
-				col = c
-			}
-		}
+		col, _ := inst.table.column(notNull[0])
 		c.rowError(b, f, "replace the embedded "+c.qualified(f.Type())+" with alias-tagged pointer fields, such as "+
 			c.suggestField(b, inst, col),
 			"%s embeds %s, whose fields %s read %s, which is NULL when no %s row matches (LEFT JOIN)",
@@ -163,7 +158,7 @@ func (c *collector) rowEmbeddedNoInstance(b *builder, f *types.Var, tag string) 
 	case len(aliased) > 0 && tag == "":
 		c.rowError(b, f, "tag the field alias:\""+aliased[0]+"\"",
 			"%s embeds %s, and the search reads %s only as %s: the embedded field names the instance with an "+
-				"alias tag", name, c.qualified(f.Type()), tableOf(s, f.Type()),
+				"alias tag", name, c.qualified(f.Type()), c.modelInstance(s, f.Type()).table.sqlName,
 			strings.Join(aliased, ", "))
 	case len(aliased) > 0:
 		c.rowError(b, f, "tag the field alias:\""+aliased[0]+"\"",
@@ -361,16 +356,6 @@ func instanceNames(s *searchDecl) string {
 		names[i] = inst.name()
 	}
 	return strings.Join(names, ", ")
-}
-
-// tableOf returns the table name of the model t among the instances of s.
-func tableOf(s *searchDecl, t types.Type) string {
-	for _, inst := range s.reads {
-		if inst.table.model != nil && types.Identical(inst.table.model, t) {
-			return inst.table.sqlName
-		}
-	}
-	return ""
 }
 
 // modelInstance returns an instance of s whose model is t, or nil.

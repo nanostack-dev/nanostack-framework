@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"go/format"
 	"go/types"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -27,7 +28,7 @@ func renderGo(m *model) ([]byte, error) {
 
 	var body strings.Builder
 	w := func(format string, args ...any) { fmt.Fprintf(&body, format, args...) }
-	bind := bindName(m)
+	bind := bindFuncName(m.typeName)
 	w("// %s reads every %s setting from src, applies defaults, parses and\n", bind, m.typeName)
 	w("// validates each value, and returns all issues together as a\n")
 	w("// *nanoconf.Error. Precedence: environment variable, then the secret store\n")
@@ -62,8 +63,6 @@ func renderGo(m *model) ([]byte, error) {
 	}
 	return src, nil
 }
-
-func bindName(m *model) string { return bindFuncName(m.typeName) }
 
 // bindFuncName is Bind for the conventional Config type and Bind<Type>
 // otherwise, so a package may hold more than one root.
@@ -109,12 +108,12 @@ func renderSetting(b *strings.Builder, im *importset.Set, s *setting) {
 	if s.list {
 		w("\t\t\tfor i, e := range v {\n")
 		for _, c := range s.checks {
-			w("\t\t\t\t%s\n", checkCall(im, c, "k.Elem(i)", "e"))
+			w("\t\t\t\t%s\n", checkCall(im, s, c, "k.Elem(i)", "e"))
 		}
 		w("\t\t\t}\n")
 	} else {
 		for _, c := range s.checks {
-			w("\t\t\t%s\n", checkCall(im, c, "k", "v"))
+			w("\t\t\t%s\n", checkCall(im, s, c, "k", "v"))
 		}
 	}
 	w("\t\t}\n\t}\n")
@@ -148,11 +147,12 @@ func parseFunc(im *importset.Set, s *setting) string {
 	panic("unreachable: unclassified setting " + s.path)
 }
 
-func checkCall(im *importset.Set, c check, key, val string) string {
-	for _, a := range c.args {
-		if strings.Contains(a, "time.") {
-			im.Add("time", "time")
-		}
+func checkCall(im *importset.Set, s *setting, c check, key, val string) string {
+	// Only a duration argument is Go code that may name time; any other is a
+	// number or a quoted string.
+	if s.kind == kindDuration &&
+		slices.ContainsFunc(c.args, func(a string) bool { return strings.Contains(a, "time.") }) {
+		im.Add("time", "time")
 	}
 	fn := map[string]string{"between": "Between", "min": "Min", "max": "Max", "oneof": "OneOf", "scheme": "Scheme"}[c.rule]
 	return fmt.Sprintf("nanoconf.%s(b, %s, %s, %s)", fn, key, val, strings.Join(c.args, ", "))

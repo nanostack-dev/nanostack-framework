@@ -244,12 +244,7 @@ func (c *collector) implement(call *ast.CallExpr, args *types.TypeList) {
 // qualified renders t for a message: the declaring package's own names
 // unqualified, others by package name.
 func (c *collector) qualified(t types.Type) string {
-	return types.TypeString(t, func(p *types.Package) string {
-		if p == c.l.pkg.Types {
-			return ""
-		}
-		return p.Name()
-	})
+	return types.TypeString(t, c.l.qualifier())
 }
 
 // mapperRef is the mapper of a base: the object the generated code calls.

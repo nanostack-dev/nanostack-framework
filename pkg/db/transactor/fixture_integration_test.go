@@ -12,25 +12,12 @@ import (
 	jet "github.com/nanostack-dev/nanostack-framework/db/postgres"
 )
 
-// The it_keyset fixture is shared by the keyset tests and the search tests.
-// It has no key forwarders of the transactor, so the search tests keep it
-// when the keyset tests go.
+// The it_keyset fixture is shared by the search tests and the
+// page-in-transaction tests.
 
 type ksField string
 
-const (
-	ksName    ksField = "NAME"
-	ksCreated ksField = "CREATED"
-	ksNote    ksField = "NOTE"
-	ksStatus  ksField = "STATUS"
-	ksRank    ksField = "RANK"
-	ksScore   ksField = "SCORE"
-	ksSeen    ksField = "SEEN"
-	ksRef     ksField = "REF"
-	ksNoteNL  ksField = "NOTE_NULLS_LAST"
-	ksScoreNF ksField = "SCORE_NULLS_FIRST"
-	ksIP      ksField = "IP"
-)
+const ksName ksField = "NAME"
 
 type ksRow struct {
 	ID      string     `alias:"it_keyset.id"`

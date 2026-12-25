@@ -192,6 +192,15 @@ go tool nanostack gen
 
 - A consumer goes back to the last good version with `go get <module>@<version>`, then `go mod tidy`.
 
+## Upgrade from v0.23.0-beta.10
+
+Root `v0.23.0-beta.11` and `pkg/functional/v0.23.0-beta.2` remove packages and types that no service imports, and root and `gen/v0.23.0-beta.12` fix bugs ([CHANGELOG.md](CHANGELOG.md#v0230-beta11-genv0230-beta12-and-pkgfunctionalv0230-beta2)). `db` keeps `db/v0.23.0-beta.6`.
+
+1. Bump: `go get github.com/nanostack-dev/nanostack-framework@v0.23.0-beta.11 && go get -tool github.com/nanostack-dev/nanostack-framework/gen/cmd/nanostack@v0.23.0-beta.12 && go mod tidy`, then `go tool lintconfig` where the service generates its lint config.
+2. Replace the import `redis/nanocache` with `redis/nanoredis/cache` and `nanocache.` with `cache.`, then run `go tool nanostack gen`, which rewrites `wire.gen.go`. `grep -rln 'redis/nanocache' --include='*.go' .` finds the files.
+3. `pkg/retry`, `pkg/testkit/ct`, `pkg/testkit/openapi`, `functional.Either` and `functional.Lazy` have no replacement in the framework. A module that still uses one keeps its own copy.
+4. A permission name with a space around the resource or the action now fails `permission_name` and `IsPermissionName`. Check stored names before you upgrade if the service validates them again.
+
 ## Upgrade from v0.23.0-beta.9
 
 Root `v0.23.0-beta.10` makes `pg/nanomigrate` rerun a migration that Postgres aborted as a deadlock victim ([CHANGELOG.md](CHANGELOG.md#v0230-beta10)). `db`, `pkg/functional` and `gen` keep `db/v0.23.0-beta.6`, `pkg/functional/v0.23.0-beta.1` and `gen/v0.23.0-beta.11`.

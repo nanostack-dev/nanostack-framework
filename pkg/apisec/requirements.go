@@ -32,7 +32,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -80,14 +82,8 @@ func (reqs Requirements) Public() bool {
 
 // AllowsScheme reports whether any alternative mentions the named scheme.
 func (reqs Requirements) AllowsScheme(name string) bool {
-	for _, req := range reqs {
-		for _, scheme := range req.Schemes {
-			if scheme.Name == name {
-				return true
-			}
-		}
-	}
-	return false
+	_, ok := reqs.ScopesFor(name)
+	return ok
 }
 
 // ScopesFor returns the scopes demanded of the named scheme, and whether the
@@ -309,7 +305,7 @@ func NewResolver(spec *openapi3.T, opts ...Option) (*Resolver, error) {
 	if spec.Paths != nil {
 		paths = spec.Paths.Map()
 	}
-	for _, path := range sortedKeys(paths) {
+	for _, path := range slices.Sorted(maps.Keys(paths)) {
 		route := path
 		if !rr.opts.chi {
 			var err error
@@ -371,15 +367,6 @@ func routePath(path string) (string, error) {
 	return strings.Join(segments, "/"), nil
 }
 
-func sortedKeys(m map[string]*openapi3.PathItem) []string {
-	keys := make([]string, 0, len(m))
-	for k := range m {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	return keys
-}
-
 // For returns the requirements governing r.
 //
 // ok is false when the request matches no operation of the document. On the
@@ -420,14 +407,8 @@ func convert(src *openapi3.SecurityRequirements) Requirements {
 	}
 	out := make(Requirements, 0, len(*src))
 	for _, raw := range *src {
-		names := make([]string, 0, len(raw))
-		for name := range raw {
-			names = append(names, name)
-		}
-		sort.Strings(names)
-
-		schemes := make([]SchemeRequirement, 0, len(names))
-		for _, name := range names {
+		schemes := make([]SchemeRequirement, 0, len(raw))
+		for _, name := range slices.Sorted(maps.Keys(raw)) {
 			scopes := raw[name]
 			if scopes == nil {
 				scopes = []string{}

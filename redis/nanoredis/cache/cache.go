@@ -155,6 +155,12 @@ func (e Entry[T]) Set(ctx context.Context, value *T) error {
 	if value == nil {
 		return ErrNilValue
 	}
+	_, err := e.write(ctx, value)
+	return err
+}
+
+// write stores value and returns its encoding. A failure is logged here.
+func (e Entry[T]) write(ctx context.Context, value *T) (string, error) {
 	raw, err := encode(value)
 	if err != nil {
 		e.cache.logger.WarnContext(
@@ -163,13 +169,13 @@ func (e Entry[T]) Set(ctx context.Context, value *T) error {
 			log.Err(err),
 			slog.String("cache_key", e.key),
 		)
-		return err
+		return "", err
 	}
-	if setErr := e.cache.store.Set(ctx, e.key, raw, e.cache.ttl); setErr != nil {
-		e.cache.logger.WarnContext(ctx, "failed to write to cache", log.Err(setErr), slog.String("cache_key", e.key))
-		return setErr
+	if err = e.cache.store.Set(ctx, e.key, raw, e.cache.ttl); err != nil {
+		e.cache.logger.WarnContext(ctx, "failed to write to cache", log.Err(err), slog.String("cache_key", e.key))
+		return "", err
 	}
-	return nil
+	return raw, nil
 }
 
 // GetOrElse returns the cached value, calling load on a miss and caching what
@@ -226,18 +232,8 @@ func (e Entry[T]) GetOrElse(ctx context.Context, load func() (*T, error)) (*T, e
 // The stored encoding is decoded back so a miss and a hit return the same
 // representation; if that round trip fails, the loaded value is returned as-is.
 func (e Entry[T]) store(ctx context.Context, value *T) *T {
-	raw, err := encode(value)
+	raw, err := e.write(ctx, value)
 	if err != nil {
-		e.cache.logger.WarnContext(
-			ctx,
-			"failed to encode value for cache",
-			log.Err(err),
-			slog.String("cache_key", e.key),
-		)
-		return value
-	}
-	if setErr := e.cache.store.Set(ctx, e.key, raw, e.cache.ttl); setErr != nil {
-		e.cache.logger.WarnContext(ctx, "failed to write to cache", log.Err(setErr), slog.String("cache_key", e.key))
 		return value
 	}
 	decoded, decodeErr := e.decode(ctx, raw)

@@ -5,7 +5,6 @@ import (
 	"net/url"
 	"strings"
 	"time"
-	"unicode/utf8"
 )
 
 // UUID reports whether s is an RFC 9562 UUID in its 36-character hyphenated
@@ -119,9 +118,6 @@ func Hostname(s string) bool {
 // URI reports whether s is an absolute RFC 3986 URI: a scheme followed by
 // ":" and a hierarchical part, with no characters outside the URI grammar.
 func URI(s string) bool {
-	if s == "" || !utf8.ValidString(s) {
-		return false
-	}
 	for i := 0; i < len(s); i++ {
 		c := s[i]
 		if c <= ' ' || c >= 0x7f || strings.IndexByte(`"<>\^`+"`{|}", c) >= 0 {
@@ -132,13 +128,7 @@ func URI(s string) bool {
 		}
 	}
 	u, err := url.Parse(s)
-	if err != nil || u.Scheme == "" {
-		return false
-	}
-	if !isAlpha(u.Scheme[0]) {
-		return false
-	}
-	return true
+	return err == nil && u.Scheme != ""
 }
 
 // DateTime reports whether s is an RFC 3339 date-time, such as

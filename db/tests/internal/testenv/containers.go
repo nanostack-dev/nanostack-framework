@@ -134,6 +134,9 @@ func startCockroach(ctx context.Context) (testcontainers.Container, error) {
 		cockroachdb.WithDatabase(pgDBName),
 		cockroachdb.WithUser(user),
 		cockroachdb.WithInsecure(),
+		// The default is a quarter of the machine's memory, and the Go heap may grow to
+		// 2.25 times this value. At 128MiB the suites spend their time in garbage collection.
+		testcontainers.WithCmdArgs("--max-sql-memory=512MiB"),
 	)
 }
 

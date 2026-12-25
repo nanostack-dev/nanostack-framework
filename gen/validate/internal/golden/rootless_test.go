@@ -1,6 +1,7 @@
 package golden_test
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/oapi-codegen/nullable"
@@ -51,7 +52,7 @@ func TestValidateWithoutDocument(t *testing.T) {
 			for _, e := range c.v.Validate(validate.Root) {
 				got = append(got, e.Pointer+" "+e.Code)
 			}
-			if !equal(got, c.want) {
+			if !slices.Equal(got, c.want) {
 				t.Fatalf("errors = %q, want %q", got, c.want)
 			}
 		})

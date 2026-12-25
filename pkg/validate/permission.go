@@ -27,10 +27,5 @@ func IsPermissionName(permissionName string) bool {
 	if len(parts) != expectedPermissionParts {
 		return false
 	}
-	resource := strings.TrimSpace(parts[0])
-	action := strings.TrimSpace(parts[1])
-	if resource == "" || action == "" {
-		return false
-	}
-	return permissionPartPattern.MatchString(resource) && permissionPartPattern.MatchString(action)
+	return permissionPartPattern.MatchString(parts[0]) && permissionPartPattern.MatchString(parts[1])
 }

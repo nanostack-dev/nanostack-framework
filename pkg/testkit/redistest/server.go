@@ -16,6 +16,7 @@ import (
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/wait"
 
+	"github.com/nanostack-dev/nanostack-framework/internal/redistest"
 	"github.com/nanostack-dev/nanostack-framework/pkg/redisx"
 )
 
@@ -35,14 +36,14 @@ type Server struct {
 // StartServer starts a Server for t.
 func StartServer(t testing.TB) *Server {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), startTimeout)
+	ctx, cancel := context.WithTimeout(context.Background(), redistest.StartTimeout)
 	defer cancel()
 	port, err := freePort(ctx)
 	if err != nil {
 		t.Fatalf("redistest: %v", err)
 	}
 	ctr, err := testcontainers.GenericContainer(ctx, testcontainers.GenericContainerRequest{
-		Image:        image(),
+		Image:        redistest.Image(),
 		ExposedPorts: []string{"6379/tcp"},
 		Cmd:          []string{"--save", "", "--appendonly", "no"},
 		HostConfigModifier: func(hc *container.HostConfig) {
@@ -58,7 +59,7 @@ func StartServer(t testing.TB) *Server {
 		if os.Getenv("REDIS_TEST_ADDR") != "" {
 			t.Skipf("redistest: StartServer needs Docker: %v", err)
 		}
-		t.Fatalf("redistest: start %s (is Docker running?): %v", image(), err)
+		t.Fatalf("redistest: start %s (is Docker running?): %v", redistest.Image(), err)
 	}
 	s := &Server{container: ctr, addr: net.JoinHostPort("localhost", strconv.Itoa(port))}
 	s.waitReady(t)
@@ -86,7 +87,7 @@ func (s *Server) New(t testing.TB) *redisx.Client {
 // and every loaded script is lost, and every client connection is closed.
 func (s *Server) Restart(t testing.TB) {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), startTimeout)
+	ctx, cancel := context.WithTimeout(context.Background(), redistest.StartTimeout)
 	defer cancel()
 	stopTimeout := time.Duration(0)
 	if err := s.container.Stop(ctx, &stopTimeout); err != nil {
@@ -166,9 +167,9 @@ func (s *Server) docker(t testing.TB, call func(context.Context, *testcontainers
 
 func (s *Server) waitReady(t testing.TB) {
 	t.Helper()
-	deadline := time.Now().Add(startTimeout)
+	deadline := time.Now().Add(redistest.StartTimeout)
 	for {
-		err := ping(s.addr)
+		err := redistest.Ping(s.addr)
 		if err == nil {
 			return
 		}
@@ -177,13 +178,6 @@ func (s *Server) waitReady(t testing.TB) {
 		}
 		time.Sleep(50 * time.Millisecond)
 	}
-}
-
-func image() string {
-	if image := os.Getenv("REDIS_TEST_IMAGE"); image != "" {
-		return image
-	}
-	return DefaultImage
 }
 
 func freePort(ctx context.Context) (int, error) {

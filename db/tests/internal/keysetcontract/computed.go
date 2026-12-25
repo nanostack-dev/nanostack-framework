@@ -43,14 +43,6 @@ type child struct {
 	label  string
 }
 
-// computedKey is a computed key and its order in Go.
-type computedKey struct {
-	key   keyset.Key[computedRow]
-	cmp   func(a, b computedRow) int
-	null  func(computedRow) bool
-	nulls string
-}
-
 // generateChildren gives each row zero to three children. Few distinct sizes, amounts and
 // labels make ties dominate. The amounts are binary fractions, so every sum is exact.
 func generateChildren(rows []Row) []child {
@@ -183,7 +175,7 @@ func (c *contract) insertChildren(t *testing.T, children []child) {
 
 // computedKeys are the computed keys over the children of each row, in the dialect's own
 // subquery builder.
-func (c *contract) computedKeys() map[string]computedKey {
+func (c *contract) computedKeys() map[string]keyDef[computedRow] {
 	var (
 		rowID  = postgres.StringColumn("row_id")
 		size   = postgres.IntegerColumn("size")
@@ -200,7 +192,7 @@ func (c *contract) computedKeys() map[string]computedKey {
 	}
 	biggestCmp := func(a, b computedRow) int { return cmp.Compare(*a.Biggest, *b.Biggest) }
 	noBiggest := func(r computedRow) bool { return r.Biggest == nil }
-	return map[string]computedKey{
+	return map[string]keyDef[computedRow]{
 		"children": {
 			key: keyset.IntExprKey("kc_computed.children", postgres.IntExp(of(postgres.COUNT(postgres.STAR))),
 				func(r computedRow) int64 { return r.Children }),
@@ -328,14 +320,14 @@ func (c *contract) checkComputed(t *testing.T) {
 
 // computedOrder returns the keyset order of s and the matching rows sorted in Go.
 func (c *contract) computedOrder(
-	t *testing.T, keys map[string]computedKey, rows []computedRow, s spec,
+	t *testing.T, keys map[string]keyDef[computedRow], rows []computedRow, s spec,
 ) (keyset.Order[computedRow], []computedRow) {
 	t.Helper()
 	orderKeys := make(map[string]keyset.Key[computedRow], len(keys))
 	for field, def := range keys {
 		orderKeys[field] = def.key
 	}
-	id := computedKey{
+	id := keyDef[computedRow]{
 		key: keyset.StringKey(c.idCol, func(r computedRow) string { return r.ID }),
 		cmp: func(a, b computedRow) int { return strings.Compare(a.ID, b.ID) },
 	}
@@ -350,7 +342,7 @@ func (c *contract) computedOrder(
 	}
 	direction := search.SortAscending
 	type step struct {
-		def       computedKey
+		def       keyDef[computedRow]
 		direction search.SortDirection
 	}
 	var steps []step
@@ -361,31 +353,11 @@ func (c *contract) computedOrder(
 	steps = append(steps, step{id, direction})
 	slices.SortStableFunc(want, func(a, b computedRow) int {
 		for _, st := range steps {
-			if r := compareComputed(st.def, st.direction, a, b); r != 0 {
+			if r := compareKey(st.def, st.direction, a, b); r != 0 {
 				return r
 			}
 		}
 		return 0
 	})
 	return order, want
-}
-
-func compareComputed(def computedKey, direction search.SortDirection, a, b computedRow) int {
-	if def.null != nil {
-		aNull, bNull := def.null(a), def.null(b)
-		nullsAfter := def.nulls == "last" || (def.nulls == "" && direction == search.SortAscending)
-		switch {
-		case aNull && bNull:
-			return 0
-		case aNull && nullsAfter, bNull && !nullsAfter:
-			return 1
-		case aNull, bNull:
-			return -1
-		}
-	}
-	r := def.cmp(a, b)
-	if direction == search.SortDescending {
-		return -r
-	}
-	return r
 }

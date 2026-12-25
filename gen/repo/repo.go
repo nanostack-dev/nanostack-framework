@@ -86,9 +86,8 @@
 // default sort and limit), New<Name>Search, one accessor per filter, and
 // FullText. The Row selects its columns: the AllColumns of the table for its
 // model, else the AllColumns of each embedded model and the column of each
-// field tagged alias:"table.column". A shape it cannot write yet (SortExpr,
-// FilterExists) is a problem of the run, and -explain still prints the
-// search.
+// field tagged alias:"table.column". A shape it cannot write is a
+// problem of the run, and -explain still prints the search.
 //
 // Generation loads the package with every file nanostack gen repo wrote replaced
 // by an empty file, so a stale output never blocks a run and a method a

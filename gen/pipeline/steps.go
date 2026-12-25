@@ -1,6 +1,7 @@
 package pipeline
 
 import (
+	"cmp"
 	"path/filepath"
 	"slices"
 
@@ -76,7 +77,7 @@ func (r *runner) unitsOf(s *step) []*unit {
 		u := &unit{step: s, inputs: []string{r.abs(api.Spec)}}
 		if api.Server.Dir != "" {
 			u.dir = r.abs(api.Server.Dir)
-			u.outputs = append(u.outputs, filepath.Join(u.dir, orDefault(api.Server.File, genapi.DefaultServerFile)),
+			u.outputs = append(u.outputs, filepath.Join(u.dir, cmp.Or(api.Server.File, genapi.DefaultServerFile)),
 				filepath.Join(u.dir, genapi.HandlersFile))
 		}
 		for _, c := range api.Clients {
@@ -84,7 +85,7 @@ func (r *runner) unitsOf(s *step) []*unit {
 			if u.dir == "" {
 				u.dir = dir
 			}
-			u.outputs = append(u.outputs, filepath.Join(dir, orDefault(c.File, genapi.DefaultClientFile)))
+			u.outputs = append(u.outputs, filepath.Join(dir, cmp.Or(c.File, genapi.DefaultClientFile)))
 		}
 		units = append(units, u)
 	case "validate":
@@ -235,13 +236,6 @@ func runConfig(r *runner, u *unit, overlay map[string][]byte) (output, error) {
 func runWire(r *runner, u *unit, overlay map[string][]byte) (output, error) {
 	files, err := wire.Generate(wire.Options{Dir: u.dir, Out: u.dir, Base: r.root, Overlay: overlay})
 	return output{files: files}, err
-}
-
-func orDefault(s, def string) string {
-	if s == "" {
-		return def
-	}
-	return s
 }
 
 // contextOptions copies the functions of the context scopes into opts:

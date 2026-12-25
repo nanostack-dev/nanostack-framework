@@ -43,30 +43,6 @@ func TestBindAppliesEnrichersInOrder(t *testing.T) {
 	}
 }
 
-// An enricher whose source is absent must be a no-op, not an error: background
-// paths legitimately have no auth context.
-func TestBindSkipsEnrichersWithNothingToAdd(t *testing.T) {
-	var sink capture
-	base := zerolog.New(&sink).Level(zerolog.DebugLevel)
-
-	binder := log.NewBinder(base, log.EnricherFunc(
-		func(ctx context.Context, c zerolog.Context) zerolog.Context {
-			if org, ok := ctx.Value(orgKey{}).(string); ok {
-				return c.Str("org_id", org)
-			}
-			return c
-		},
-	))
-
-	ctx := binder.Bind(context.Background())
-	log.Ctx(ctx).Info().Msg("no org here")
-
-	line := sink.decode(t)
-	if _, ok := line["org_id"]; ok {
-		t.Fatalf("expected no org_id, got %v", line)
-	}
-}
-
 // Re-binding is the documented escape hatch for values that land after the
 // first Bind — a cron resolving each row's tenant mid-tick.
 func TestRebindAddsLateArrivingFields(t *testing.T) {

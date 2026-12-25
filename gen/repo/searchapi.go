@@ -283,7 +283,7 @@ func (a *apiCheck) bindFilter(bf *builderField, st *types.Struct, owner string, 
 			if p == nil {
 				if explicit { // A4
 					a.errorf(op.node, "add "+name+" to "+owner+", or wrap the filter in nanorepo.GoOnly(...)",
-						"%s.%s binds API filter property %q, which %s does not have", f.name, opLabel(op), name,
+						"%s.%s binds API filter property %q, which %s does not have", f.name, op.name, name,
 						owner)
 				}
 				continue
@@ -333,9 +333,6 @@ func filterOps(f *searchFilter) []searchOp {
 	return f.ops
 }
 
-// opLabel names an operator in a message: In, or Range.
-func opLabel(op searchOp) string { return op.name }
-
 // apiNames returns the API filter properties of one operator of f, and
 // whether the declaration names them (API or Range with names). Without
 // names the convention of db/nanorepo applies: Eq the field, In, InFold
@@ -360,8 +357,8 @@ func apiNames(f *searchFilter, op searchOp) (names []string, explicit bool) {
 	return []string{base}, false // Eq, Is
 }
 
-// pluralWord is the plural of the last word of a snake case name:
-// status -> statuses, category -> categories, id -> ids.
+// pluralWord is the plural of the last word of a snake case or camel case
+// name: status -> statuses, category -> categories, id -> ids.
 func pluralWord(s string) string {
 	switch {
 	case strings.HasSuffix(s, "ss"), strings.HasSuffix(s, "us"), strings.HasSuffix(s, "x"),

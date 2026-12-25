@@ -3,6 +3,7 @@
 package torture
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"slices"
@@ -29,7 +30,7 @@ func seedOrders(t *testing.T, db execer, reverse bool) world {
 					ks = append(ks, 3)
 				}
 				for _, k := range ks {
-					wsLabel := cmpOr(ws, "null")
+					wsLabel := cmp.Or(ws, "null")
 					r := trow{
 						label: fmt.Sprintf(
 							"o%dp%d%sk%d",
@@ -102,13 +103,6 @@ func seedOrders(t *testing.T, db execer, reverse bool) world {
 		insert()
 	}
 	return w
-}
-
-func cmpOr(a, b string) string {
-	if a != "" {
-		return a
-	}
-	return b
 }
 
 func orderLabel(o model.Order) string { return o.NameKey }

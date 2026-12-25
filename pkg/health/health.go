@@ -12,6 +12,7 @@ import (
 const (
 	DefaultPath        = "/health"
 	defaultEnvironment = "development"
+	checkTimeout       = 2 * time.Second
 )
 
 // Checker defines the contract for dynamic health checks.
@@ -53,6 +54,7 @@ func (r *Registry) Register(c Checker) {
 }
 
 // Evaluate runs all registered checks in parallel with a strict timeout and returns results and overall status.
+// A check that has not returned at the timeout is reported unhealthy and left running.
 func (r *Registry) Evaluate(ctx context.Context) (map[string]any, bool) {
 	results := make(map[string]any)
 	allHealthy := true
@@ -68,10 +70,17 @@ func (r *Registry) Evaluate(ctx context.Context) (map[string]any, bool) {
 
 	for _, checker := range r.checkers {
 		go func(c Checker) {
-			ctxWithTimeout, cancel := context.WithTimeout(ctx, 2*time.Second)
+			ctxWithTimeout, cancel := context.WithTimeout(ctx, checkTimeout)
 			defer cancel()
 
-			err := c.Check(ctxWithTimeout)
+			done := make(chan error, 1)
+			go func() { done <- c.Check(ctxWithTimeout) }()
+			var err error
+			select {
+			case err = <-done:
+			case <-ctxWithTimeout.Done():
+				err = ctxWithTimeout.Err()
+			}
 			ch <- checkResult{name: c.Name(), err: err}
 		}(checker)
 	}

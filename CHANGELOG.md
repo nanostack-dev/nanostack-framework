@@ -1,6 +1,38 @@
 # Changelog
 
-One section per module and version, newest first. Each section uses Added, Changed, Deprecated, Removed and Fixed. [RELEASING.md](RELEASING.md) gives the release steps and the upgrade notes.
+One section per module and version, newest first. Each section uses Added, Changed, Deprecated, Removed and Fixed. [RELEASING.md](RELEASING.md) gives the release steps and the upgrade notes. A "Next release" section holds merged changes that no tag has yet.
+
+## Next release: config errors (root)
+
+### Added
+- `modules/config`: `ErrKeyNotFound`, the error `LoadConfig` wraps for a missing section. The message stays the same.
+
+### Fixed
+- `modules/migrations` and `modules/pglock` fail the start on a malformed value in their section, such as `leaseDuration: 30` (no unit) or a non-boolean `enabled`. They kept the default and logged nothing. A missing section still takes the defaults, and `false` or a zero value is still accepted.
+
+## v0.23.0-beta.11, gen/v0.23.0-beta.12 and pkg/functional/v0.23.0-beta.2
+
+Upgrade with [RELEASING.md](RELEASING.md#upgrade-from-v0230-beta10). `db` keeps `db/v0.23.0-beta.6`: it changed inside only. The exported names of `gen` and the code that it writes stay the same, apart from the fixes below.
+
+### Changed
+- `pkg/validate`: `permission_name` and `IsPermissionName` refuse spaces around the resource and the action, as their message says.
+
+### Removed
+- `pkg/retry`, `pkg/testkit/ct` and `pkg/testkit/openapi`: no service imports them.
+- `redis/nanocache`: it forwarded to `redis/nanoredis/cache` for one release.
+- `pkg/functional`: `Either` (with `Left` and `Right`) and `Lazy` (with `NewLazy` and `LazyOf`), and their methods. `Result[T]` carries an error; `sync.OnceValue` computes a value once.
+
+### Fixed
+- `core/nano`: a `Starter` that succeeds after both a cancelled context and a concurrent `Stop` is stopped. Its component stayed running.
+- `nanostack gen config` imports `time` only for a duration rule. A string rule such as `oneof=runtime.v1` gave a file that did not compile.
+- `nanostack gen validate` writes a repeated value of an untyped `enum` once. It gave a file that did not compile.
+- `nanostack gen repo` reads a parameter named after a column (`country`) as that column, also when an ID column with the same stem (`country_id`) comes first in the table. The hint for an unused search spells its plural right (`SearchGateways`).
+- `modules/httpserver` binds its port in `OnStart`, so a port in use fails the start. It only logged the error and the app ran without a server.
+- `modules/postgres`: `Config.DSN` quotes its values, so a password with spaces, quotes or backslashes connects.
+- `pkg/health`: `Registry.Evaluate` reports a check that ignores its context as unhealthy after 2 seconds. It waited for the check without a limit.
+- `pkg/redisx`: a `Topic` without `OnError` logs a failure to the installed base logger when the context has no logger. The failure was lost.
+- `pkg/httputil/requestlog` logs the status the client received when a handler sets a second one.
+- `pkg/validate`: the `request_url` message recommends `{{baseUrl}}/path`, which the rule accepts.
 
 ## v0.23.0-beta.10
 

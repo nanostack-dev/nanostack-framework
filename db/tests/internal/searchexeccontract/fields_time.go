@@ -168,13 +168,7 @@ func (s suite) fieldsTimeRangeSQLiteLayout(t *testing.T) {
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			result, err := searchexec.Run(t.Context(), s.cfg.DB, spec, tc.q.Query, func(r sfRow) int64 { return r.ID })
-			require.NoError(t, err)
-			got := result.Items
-			if got == nil {
-				got = []int64{}
-			}
-			assert.Equal(t, tc.want, got)
+			assert.Equal(t, tc.want, s.ids(t, &sfFixture{spec: spec}, tc.q))
 		})
 	}
 }

@@ -90,11 +90,7 @@ func (c *VersionedCipher) EncryptString(plaintext string) (string, error) {
 		return "", errors.New("input matches encrypted token format and must not be re-encrypted")
 	}
 
-	key, exists := c.keys[c.currentVersion]
-	if !exists {
-		return "", fmt.Errorf("missing key for version %q", c.currentVersion)
-	}
-	block, err := aes.NewCipher(key)
+	block, err := aes.NewCipher(c.keys[c.currentVersion]) // NewVersionedCipher checked that the key exists
 	if err != nil {
 		return "", fmt.Errorf("failed to initialize aes cipher: %w", err)
 	}

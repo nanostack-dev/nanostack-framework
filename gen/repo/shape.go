@@ -60,13 +60,9 @@ func (r *resolver) checkParam(v *types.Var, i int, pred string, preds []string) 
 			alt: "take a value type (for NULL, the hand-written body uses r.where." + pred + "IsNull())"}
 	}
 	if named := columnNamed(v.Name(), r.t.fields()); named != "" && named != pred {
-		snakes := make([]string, len(preds))
-		for j, f := range preds {
-			snakes[j] = r.sqlName(f)
-		}
 		return param{}, &refusal{altFirst: true,
 			msg: fmt.Sprintf("parameter %s is bound to %s by its position, but its name says %s; "+
-				"the name orders the columns %s", name, col.sqlName, r.sqlName(named), strings.Join(snakes, ", ")),
+				"the name orders the columns %s", name, col.sqlName, r.sqlName(named), strings.Join(r.columnsOf(preds), ", ")),
 			alt: "reorder the parameters to follow the name, or rename the method to follow the parameters"}
 	}
 	if col.lit == litNone {
@@ -212,10 +208,7 @@ func (r *resolver) checkUnique(fn *types.Func, m *derivedMethod) *refusal {
 	if m.op != opFind || (m.shape != shapeOne && m.shape != shapeOption) {
 		return nil
 	}
-	cols := make([]string, len(m.preds))
-	for i, p := range m.preds {
-		cols[i] = r.sqlName(p)
-	}
+	cols := r.columnsOf(m.preds)
 	if !r.t.keysFound {
 		return &refusal{altFirst: true,
 			msg: fmt.Sprintf("it returns one row, and the table package has no UniqueKeys for %s to prove it",

@@ -72,12 +72,12 @@ func Bind[I, T any]() Item {
 // it does not provide its own result type, so several members may return the
 // same type. Collect replaces fx value groups:
 //
-//	// in the middleware module
-//	nano.Collect[logging.Enricher](requestlog.NewLogEnricher)
+//	// in the tracing module
+//	nano.Collect[log.ContextAttrs](nanotrace.ContextAttrs)
 //	// in the auth module
-//	nano.Collect[logging.Enricher](auth.NewLogEnricher)
+//	nano.Collect[log.ContextAttrs](auth.ContextAttrs)
 //	// a consumer takes the whole slice
-//	func NewLogger(enrichers []logging.Enricher) *slog.Logger
+//	func NewLogger(settings log.Settings, attrs []log.ContextAttrs) (*slog.Logger, error)
 //
 // Membership is explicit, like Bind: a provider that returns a T does not
 // join the collection by itself. To add a value something else provides, list

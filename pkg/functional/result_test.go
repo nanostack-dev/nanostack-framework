@@ -125,9 +125,9 @@ func TestResultMapErr(t *testing.T) {
 		// Mirrors how transactor.Result.OnUnique translates a driver error
 		// while keeping T's existing value — MapErr must not zero it out.
 		sentinel := errors.New("boom")
-		got := functional.Ok(5).MapErr(func(error) error { return sentinel }) // no-op: Ok has no error to translate
-		if v, err := got.Value(); err != nil || v != 5 {
-			t.Fatalf("Value() = (%d, %v), want (5, nil) — MapErr is a no-op on success", v, err)
+		got := functional.New(5, errors.New("driver")).MapErr(func(error) error { return sentinel })
+		if v, err := got.Value(); !errors.Is(err, sentinel) || v != 5 {
+			t.Fatalf("Value() = (%d, %v), want (5, %v)", v, err, sentinel)
 		}
 	})
 }

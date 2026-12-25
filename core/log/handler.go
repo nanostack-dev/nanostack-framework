@@ -55,7 +55,7 @@ func NewHandler(cfg Config) slog.Handler {
 	if cfg.Export != nil {
 		sink = slog.NewMultiHandler(sink, cfg.Export)
 	}
-	return newContextHandler(newRedactHandler(sink), Attrs)
+	return newContextHandler(newRedactHandler(sink), viewAttrs)
 }
 
 // New returns a logger on NewHandler(cfg). Install it with slog.SetDefault so

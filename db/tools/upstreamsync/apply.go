@@ -63,9 +63,6 @@ func (r applyReport) print(w io.Writer) {
 func (m merger) apply(ctx context.Context, changes []change) (applyReport, error) {
 	var r applyReport
 	for _, c := range changes {
-		if excluded(c.path) {
-			continue
-		}
 		if err := m.applyOne(ctx, c, &r); err != nil {
 			return r, fmt.Errorf("%s: %w", c.path, err)
 		}

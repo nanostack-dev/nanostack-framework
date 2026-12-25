@@ -17,7 +17,7 @@ type product struct {
 }
 
 // fakeStore is an in-memory Store mirroring RedisCache's semantics: a miss is
-// ErrCacheKeyNotFound, and GetOrElse stores whatever the fallback returns.
+// ErrCacheKeyNotFound.
 // Embedding NoOpCache supplies the parts of Store that Cache never touches.
 type fakeStore struct {
 	*cache.NoOpCache
@@ -56,24 +56,6 @@ func (f *fakeStore) Set(_ context.Context, key, value string, ttl time.Duration)
 	f.data[key] = value
 	f.ttls[key] = ttl
 	return nil
-}
-
-func (f *fakeStore) GetOrElse(
-	ctx context.Context, key string, fallback func() (string, error), ttl time.Duration,
-) (string, error) {
-	if raw, err := f.Get(ctx, key); err == nil {
-		return raw, nil
-	} else if !errors.Is(err, cache.ErrCacheKeyNotFound) {
-		return "", err
-	}
-	value, err := fallback()
-	if err != nil {
-		return "", err
-	}
-	if setErr := f.Set(ctx, key, value, ttl); setErr != nil {
-		return value, setErr
-	}
-	return value, nil
 }
 
 func (f *fakeStore) Evict(_ context.Context, key string) error {

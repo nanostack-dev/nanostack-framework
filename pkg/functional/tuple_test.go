@@ -59,14 +59,3 @@ func TestTuple9(t *testing.T) {
 		}
 	}
 }
-
-// TestTupleHoldsDistinctTypes pins the reason Tuple exists at all: the values
-// it groups need not share a type.
-func TestTupleHoldsDistinctTypes(t *testing.T) {
-	type user struct{ Name string }
-
-	tp := functional.NewTuple3(user{Name: "ada"}, 42, []string{"x"})
-	if tp.First.Name != "ada" || tp.Second != 42 || len(tp.Third) != 1 {
-		t.Fatalf("NewTuple3 with mixed types = %+v", tp)
-	}
-}

@@ -144,7 +144,7 @@ func TestLifecycleOfAValueWithoutMethodsRegistersNothing(t *testing.T) {
 	}
 }
 
-// starter is an interface, as nanocache.Store is.
+// starter is an interface, as cache.Store is.
 type starter interface{ Start(context.Context) error }
 
 func TestLifecycleUsesTheDynamicTypeOfAnInterface(t *testing.T) {

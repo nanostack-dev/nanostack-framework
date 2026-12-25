@@ -124,21 +124,22 @@ func (r *resolver) run(d *declarations) {
 	if len(bases) > 1 {
 		r.res.via = "r." + r.t.baseName() + "."
 	}
-	if len(r.res.searches) > 0 && len(r.res.derived) == 0 && !slices.Contains(bases, r.t.baseName()) {
-		r.res.problems = append(r.res.problems, gen.Errorf(r.b.file, r.b.line,
-			fmt.Sprintf("embed it: add %s as a field of %s, set to %s(db) in the constructor",
-				r.t.baseName(), r.b.impl.Obj().Name(), r.t.newName()),
-			"%s runs on the generated %s, but %s does not embed it", r.res.searches[0].fn.Name(),
-			r.t.baseName(), r.b.impl.Obj().Name()))
+	if slices.Contains(bases, r.t.baseName()) {
+		return
 	}
-	if len(r.res.derived) > 0 && !slices.Contains(bases, r.t.baseName()) {
-		name := r.res.explain.Iface
-		r.res.problems = append(r.res.problems, gen.Errorf(r.b.file, r.b.line,
-			fmt.Sprintf("embed it: add %s as a field of %s, set to %s(db) in the constructor",
-				r.t.baseName(), r.b.impl.Obj().Name(), r.t.newName()),
-			"%s has derived methods, which run on the generated %s, but %s does not embed it",
-			name, r.t.baseName(), r.b.impl.Obj().Name()))
+	var what string
+	switch {
+	case len(r.res.derived) > 0:
+		what = r.res.explain.Iface + " has derived methods, which run"
+	case len(r.res.searches) > 0:
+		what = r.res.searches[0].fn.Name() + " runs"
+	default:
+		return
 	}
+	r.res.problems = append(r.res.problems, gen.Errorf(r.b.file, r.b.line,
+		fmt.Sprintf("embed it: add %s as a field of %s, set to %s(db) in the constructor",
+			r.t.baseName(), r.b.impl.Obj().Name(), r.t.newName()),
+		"%s on the generated %s, but %s does not embed it", what, r.t.baseName(), r.b.impl.Obj().Name()))
 }
 
 // line records the explanation of fn.
@@ -412,12 +413,7 @@ func (r *resolver) implStruct() *ast.StructType {
 // qualified renders t for a message and a paste-ready signature: the
 // declaring package's names unqualified, others by package name.
 func (r *resolver) qualified(t types.Type) string {
-	return types.TypeString(t, func(p *types.Package) string {
-		if p == r.l.pkg.Types {
-			return ""
-		}
-		return p.Name()
-	})
+	return types.TypeString(t, r.l.qualifier())
 }
 
 // invalidSig reports a signature that does not type-check, such as one

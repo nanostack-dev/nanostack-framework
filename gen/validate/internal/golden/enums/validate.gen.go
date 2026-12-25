@@ -61,6 +61,13 @@ func (r Body) validateInto(p validate.Path, errs *validate.Errors) {
 			errs.Add(f8, validate.CodeEnum, "must be one of: true")
 		}
 	}
+	if f9 := p.Field("repeated"); f9.Present(r.Repeated != nil) && errs.NotNull(f9) {
+		switch r.Repeated {
+		case "a", float64(1.0):
+		default:
+			errs.Add(f9, validate.CodeEnum, "must be one of: a, a, 1, 1.0")
+		}
+	}
 }
 
 // Validate checks r against #/components/schemas/Status.

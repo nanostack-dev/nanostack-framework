@@ -168,7 +168,10 @@ func (g *generator) untypedEnum(sc *oas.Schema, x, p string) string {
 				g.diag(sc.Loc, "enum with object or array values is not enforced")
 				return ""
 			}
-			lits, shown = append(lits, l), append(shown, v.Str)
+			shown = append(shown, v.Str)
+			if !slices.Contains(lits, l) { // Go refuses a repeated case
+				lits = append(lits, l)
+			}
 		}
 		if len(lits) > 0 {
 			fmt.Fprintf(&b, "switch %s {\ncase %s:\ndefault:\nerrs.Add(%s, validate.CodeEnum, %q)\n}\n",

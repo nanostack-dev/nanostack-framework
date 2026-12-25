@@ -231,7 +231,8 @@ func (c *collector) existsLink(s *searchDecl, f *searchFilter) bool {
 	var keys []string
 	for _, k := range f.child.foreignKeys {
 		if k.references == root.sqlName && len(k.columns) == 1 {
-			keys = append(keys, f.child.goName+"."+columnField(f.child, k.columns[0])+" ("+k.name+")")
+			field, _ := fieldOf(f.child, k.columns[0])
+			keys = append(keys, f.child.goName+"."+field+" ("+k.name+")")
 		}
 	}
 	fix := "declare a foreign key from " + f.child.sqlName + " to " + root.sqlName + " and link on its column"
@@ -242,14 +243,4 @@ func (c *collector) existsLink(s *searchDecl, f *searchFilter) bool {
 		"foreign key to %s, so the subquery is not correlated on the searched row", s.name, f.child.sqlName,
 		f.link, f.child.sqlName, f.link.col.sqlName, root.sqlName)
 	return false
-}
-
-// columnField is the Go field of the column sqlName of t.
-func columnField(t *tableBase, sqlName string) string {
-	for _, col := range t.columns {
-		if col.sqlName == sqlName {
-			return col.field
-		}
-	}
-	return sqlName
 }

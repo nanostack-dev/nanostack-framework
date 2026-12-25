@@ -2,6 +2,7 @@ package pipeline
 
 import (
 	"go/token"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -83,13 +84,8 @@ func (c *projectCheck) databaseColumns(scopes, cols []string) {
 // scopeNames checks Postgres.ScopeNames: each key a column of Scopes, each
 // value an exported Go identifier, no name given to two columns.
 func (c *projectCheck) scopeNames(scopes []string, names map[string]string) {
-	cols := make([]string, 0, len(names))
-	for col := range names {
-		cols = append(cols, col)
-	}
-	slices.Sort(cols)
 	owner := map[string]string{}
-	for _, col := range cols {
+	for _, col := range slices.Sorted(maps.Keys(names)) {
 		name := names[col]
 		switch {
 		case !slices.Contains(scopes, col):

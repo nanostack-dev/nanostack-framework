@@ -25,3 +25,4 @@ components:
         priority: {type: integer, enum: [1, 2, 3]}
         kind: {type: string, enum: [fixed]}
         flag: {type: boolean, enum: [true]}
+        repeated: {enum: [a, a, 1, 1.0]}

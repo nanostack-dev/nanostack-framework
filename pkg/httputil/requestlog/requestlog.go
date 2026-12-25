@@ -19,15 +19,23 @@ type statusRecorder struct {
 	http.ResponseWriter
 
 	statusCode   int
+	wroteHeader  bool
 	bytesWritten int
 }
 
 func (rec *statusRecorder) WriteHeader(code int) {
-	rec.statusCode = code
+	// The client receives the first status that is not informational. 101 is
+	// final: it ends the HTTP exchange.
+	final := code >= http.StatusOK || code == http.StatusSwitchingProtocols
+	if !rec.wroteHeader && final {
+		rec.statusCode = code
+		rec.wroteHeader = true
+	}
 	rec.ResponseWriter.WriteHeader(code)
 }
 
 func (rec *statusRecorder) Write(b []byte) (int, error) {
+	rec.wroteHeader = true
 	n, err := rec.ResponseWriter.Write(b)
 	rec.bytesWritten += n
 	return n, err
@@ -38,6 +46,7 @@ func (rec *statusRecorder) Write(b []byte) (int, error) {
 // streaming.
 func (rec *statusRecorder) Flush() {
 	if flusher, ok := rec.ResponseWriter.(http.Flusher); ok {
+		rec.wroteHeader = true
 		flusher.Flush()
 	}
 }

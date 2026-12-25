@@ -10,6 +10,10 @@ run:
   # configuration came from.
   relative-path-mode: gomod
   timeout: 10m
+  # The default is every core, and on many cores the extra threads mostly
+  # compete: a full lint on 11 cores costs two to three times the CPU of four,
+  # and takes as long. Several lints then also fit on one machine.
+  concurrency: 4
   # Container tests and the lint smoke test sit behind these tags; without
   # them they are never linted.
   build-tags:
@@ -352,7 +356,7 @@ linters:
       - {linters: [depguard], path: ^pkg/log/trace_test\.go$} # imports zerolog; legacy, deleted after the slog migration
       - {linters: [depguard], path: ^pkg/queueworker/lifecycle\.go$} # imports zerolog; legacy, deleted after the slog migration
       - {linters: [depguard], path: ^pkg/queueworker/lifecycle_test\.go$} # imports zerolog; legacy, deleted after the slog migration
-      - {linters: [depguard], path: ^pkg/redisx/topic\.go$} # imports zerolog; legacy, deleted after the slog migration
+      - {linters: [depguard], path: ^pkg/redisx/topic_report_test\.go$} # imports zerolog; legacy, deleted after the slog migration
       - {linters: [exhaustive], path: ^pkg/db/transactor/keyset_test\.go$} # 4 Key maps list only the sorts a test uses
       - {linters: [funlen], path: ^pkg/testkit/searchtest/searchtest\.go$} # CheckRefusals, 63 statements
       - {linters: [gocognit], path: ^modules/httpserver/module\.go$} # setupRouter, complexity 21
@@ -369,7 +373,7 @@ linters:
       - {linters: [govet], path: ^pkg/testkit/searchtest/searchtest\.go$} # shadow: err x5
       - {linters: [govet], path: ^pkg/testkit/searchtest/searchtest_test\.go$} # shadow: err x2
       - {linters: [govet], path: ^pkg/tracing/provider_test\.go$} # shadow: err x2
-      - {linters: [govet], path: ^pkg/validate/validator\.go$} # shadow: err x12
+      - {linters: [govet], path: ^pkg/validate/validator\.go$} # shadow: err x3
       - {linters: [revive], path: ^pkg/validate/default_validator\.go$} # ValidateStruct stutters; renaming breaks callers
       - {linters: [unparam], path: ^pkg/tracing/http_test\.go$} # serve always gets GET
 issues:

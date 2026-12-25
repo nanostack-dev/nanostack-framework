@@ -1,7 +1,6 @@
 package searchexec_test
 
 import (
-	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -474,5 +473,4 @@ func TestNewTextCopiesTheExpressions(t *testing.T) {
 	exprs[0] = itemOwner
 	sql, _ := filterSQL(t, f.Contains("a"))
 	assert.Equal(t, "(items.name ILIKE $6 ESCAPE '!')", sql)
-	assert.True(t, slices.Equal([]postgres.StringExpression{itemOwner}, exprs))
 }

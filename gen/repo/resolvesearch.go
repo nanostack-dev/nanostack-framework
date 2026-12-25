@@ -111,7 +111,7 @@ func (r *resolver) resolveSearch(fn *types.Func, s *searchDecl) {
 	}
 	sig, _ := fn.Type().(*types.Signature)
 	res := sig.Results()
-	want := "(" + r.l.searchResult(dom, r.qualified) + ", error)"
+	want := "(search.Result[" + r.qualified(dom) + "], error)"
 	if res.Len() != 2 || !isSearchResult(res.At(0).Type(), dom) || !isError(res.At(1).Type()) {
 		got := "nothing"
 		if res.Len() > 0 {
@@ -186,11 +186,6 @@ func (r *resolver) mapperField(fn *types.Func, s *searchDecl, m *searchMethod, s
 	}
 	m.mapper = "r." + fields[0] + "." + sel.Sel.Name
 	return true
-}
-
-// searchResult renders search.Result[dom].
-func (l *loaded) searchResult(dom types.Type, qualified func(types.Type) string) string {
-	return "search.Result[" + qualified(dom) + "]"
 }
 
 // isSearchResult reports whether t is search.Result[dom] of db/search.
@@ -347,7 +342,7 @@ func (l *loaded) unusedSearches(d *declarations, res []*resolution) []error {
 		dom := l.searchDomain(s)
 		out = append(out, gen.Errorf(s.at.file, s.at.line,
 			fmt.Sprintf("add Search%s(ctx context.Context, q %s) (search.Result[%s], error) to %s, or remove "+
-				"the declaration", pluralName(s.name), q, dom, iface),
+				"the declaration", pluralWord(s.name), q, dom, iface),
 			"search %s is declared, and no method takes %s %s", s.name, article(q), q))
 	}
 	return out
@@ -406,16 +401,4 @@ func (l *loaded) qualifier() types.Qualifier {
 		}
 		return p.Name()
 	}
-}
-
-// pluralName is the plural of a search name, for a method name: Webhook
-// gives Webhooks.
-func pluralName(name string) string {
-	switch {
-	case strings.HasSuffix(name, "s"), strings.HasSuffix(name, "x"):
-		return name + "es"
-	case strings.HasSuffix(name, "y") && !strings.HasSuffix(name, "ey"):
-		return strings.TrimSuffix(name, "y") + "ies"
-	}
-	return name + "s"
 }
