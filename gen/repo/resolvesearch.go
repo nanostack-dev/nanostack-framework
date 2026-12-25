@@ -347,7 +347,7 @@ func (l *loaded) unusedSearches(d *declarations, res []*resolution) []error {
 		dom := l.searchDomain(s)
 		out = append(out, gen.Errorf(s.at.file, s.at.line,
 			fmt.Sprintf("add Search%s(ctx context.Context, q %s) (search.Result[%s], error) to %s, or remove "+
-				"the declaration", pluralName(s.name), q, dom, iface),
+				"the declaration", pluralWord(s.name), q, dom, iface),
 			"search %s is declared, and no method takes %s %s", s.name, article(q), q))
 	}
 	return out
@@ -406,16 +406,4 @@ func (l *loaded) qualifier() types.Qualifier {
 		}
 		return p.Name()
 	}
-}
-
-// pluralName is the plural of a search name, for a method name: Webhook
-// gives Webhooks.
-func pluralName(name string) string {
-	switch {
-	case strings.HasSuffix(name, "s"), strings.HasSuffix(name, "x"):
-		return name + "es"
-	case strings.HasSuffix(name, "y") && !strings.HasSuffix(name, "ey"):
-		return strings.TrimSuffix(name, "y") + "ies"
-	}
-	return name + "s"
 }

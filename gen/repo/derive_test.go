@@ -58,9 +58,10 @@ func TestSplitPreds(t *testing.T) {
 // no column binds by position.
 func TestColumnNamed(t *testing.T) {
 	t.Parallel()
-	fields := []string{"ID", "ProductID", "ExternalID", "PlatformTenantID"}
+	fields := []string{"ID", "ProductID", "ExternalID", "PlatformTenantID", "CountryID", "Country"}
 	for param, want := range map[string]string{
 		"id": "ID", "productID": "ProductID", "productId": "ProductID", "externalID": "ExternalID",
+		"country": "Country", "countryID": "CountryID", // the exact column wins over the ID column before it
 		"tenantID": "", "email": "", "": "",
 	} {
 		if got := columnNamed(param, fields); got != want {

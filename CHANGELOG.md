@@ -1,6 +1,23 @@
 # Changelog
 
-One section per module and version, newest first. Each section uses Added, Changed, Deprecated, Removed and Fixed. [RELEASING.md](RELEASING.md) gives the release steps and the upgrade notes.
+One section per module and version, newest first. Each section uses Added, Changed, Deprecated, Removed and Fixed. [RELEASING.md](RELEASING.md) gives the release steps and the upgrade notes. A "Next release" section holds merged changes that no tag has yet.
+
+## Next release: bug fixes (root and gen)
+
+### Fixed
+- `core/nano`: a `Starter` that succeeds after both a cancelled context and a concurrent `Stop` is stopped. Its component stayed running.
+- `nanostack gen config` imports `time` only for a duration rule. A string rule such as `oneof=runtime.v1` gave a file that did not compile.
+- `nanostack gen validate` writes a repeated value of an untyped `enum` once. It gave a file that did not compile.
+- `nanostack gen repo` reads a parameter named after a column (`country`) as that column, also when an ID column with the same stem (`country_id`) comes first in the table. The hint for an unused search spells its plural right (`SearchGateways`).
+- `modules/httpserver` binds its port in `OnStart`, so a port in use fails the start. It only logged the error and the app ran without a server.
+- `modules/postgres`: `Config.DSN` quotes its values, so a password with spaces, quotes or backslashes connects.
+- `pkg/health`: `Registry.Evaluate` reports a check that ignores its context as unhealthy after 2 seconds. It waited for the check without a limit.
+- `pkg/redisx`: a `Topic` without `OnError` logs a failure to the installed base logger when the context has no logger. The failure was lost.
+- `pkg/httputil/requestlog` logs the status the client received when a handler sets a second one.
+- `pkg/validate`: the `request_url` message recommends `{{baseUrl}}/path`, which the rule accepts.
+
+### Changed
+- `pkg/validate`: `permission_name` and `IsPermissionName` refuse spaces around the resource and the action, as their message says.
 
 ## v0.23.0-beta.10
 
