@@ -202,10 +202,12 @@ jobs:
           fi
           echo "ok: ${RELEASE_TAG:-pull request rules}"
 
-  # A released module must not ship a known advisory that its code reaches. On a
-  # pull request every released module is checked; at a tag, the tagged one.
+  # A released module must not ship a known advisory that its code reaches. This
+  # job scans the tagged module. A pull request scans all four released modules in
+  # ci.yml's vulncheck, with warm caches.
   vulncheck:
     needs: check
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
