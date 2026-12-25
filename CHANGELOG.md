@@ -2,7 +2,17 @@
 
 One section per module and version, newest first. Each section uses Added, Changed, Deprecated, Removed and Fixed. [RELEASING.md](RELEASING.md) gives the release steps and the upgrade notes. A "Next release" section holds merged changes that no tag has yet.
 
-## Next release: bug fixes (root and gen)
+## v0.23.0-beta.11, gen/v0.23.0-beta.12 and pkg/functional/v0.23.0-beta.2
+
+Upgrade with [RELEASING.md](RELEASING.md#upgrade-from-v0230-beta10). `db` keeps `db/v0.23.0-beta.6`: it changed inside only. The exported names of `gen` and the code that it writes stay the same, apart from the fixes below.
+
+### Changed
+- `pkg/validate`: `permission_name` and `IsPermissionName` refuse spaces around the resource and the action, as their message says.
+
+### Removed
+- `pkg/retry`, `pkg/testkit/ct` and `pkg/testkit/openapi`: no service imports them.
+- `redis/nanocache`: it forwarded to `redis/nanoredis/cache` for one release.
+- `pkg/functional`: `Either` (with `Left` and `Right`) and `Lazy` (with `NewLazy` and `LazyOf`), and their methods. `Result[T]` carries an error; `sync.OnceValue` computes a value once.
 
 ### Fixed
 - `core/nano`: a `Starter` that succeeds after both a cancelled context and a concurrent `Stop` is stopped. Its component stayed running.
@@ -15,18 +25,6 @@ One section per module and version, newest first. Each section uses Added, Chang
 - `pkg/redisx`: a `Topic` without `OnError` logs a failure to the installed base logger when the context has no logger. The failure was lost.
 - `pkg/httputil/requestlog` logs the status the client received when a handler sets a second one.
 - `pkg/validate`: the `request_url` message recommends `{{baseUrl}}/path`, which the rule accepts.
-
-### Changed
-- `pkg/validate`: `permission_name` and `IsPermissionName` refuse spaces around the resource and the action, as their message says.
-
-## Next release: unused packages removed (root and pkg/functional)
-
-Upgrade with [RELEASING.md](RELEASING.md#upgrade-from-v0230-beta10). `db` and `gen` change inside only: their exported names and the code that `gen` writes stay the same.
-
-### Removed
-- `pkg/retry`, `pkg/testkit/ct` and `pkg/testkit/openapi`: no service imports them.
-- `redis/nanocache`: it forwarded to `redis/nanoredis/cache` for one release.
-- `pkg/functional`: `Either` (with `Left` and `Right`) and `Lazy` (with `NewLazy` and `LazyOf`), and their methods. `Result[T]` carries an error; `sync.OnceValue` computes a value once.
 
 ## v0.23.0-beta.10
 
