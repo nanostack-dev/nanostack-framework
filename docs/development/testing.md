@@ -24,7 +24,7 @@ Its lint loads the ruleguard rules of `gorules/`, which import a package only th
 
 Run the golangci-lint release named in `.golangci-lint-version`. The [lint standard](../../lint/README.md) explains the generated `.golangci.yml` and the `lintsmoke` test, which fails when the linters crash or hang on Go 1.27 generic methods.
 
-Select affected packages for iteration, such as `go test -race -count=1 ./pkg/db/transactor` or, for the nested module, `go -C pkg/functional test -race -count=1 ./...`. Database tests use the `integration` build tag and skip if their DSN is absent; skipped tests are not database verification.
+Select affected packages for iteration, such as `go test ./pkg/db/transactor` or, for the nested module, `go -C pkg/functional test ./...`. Leave `-count=1` out while you iterate: Go then reruns only the packages whose code or inputs changed. Keep it, with `-race`, for the baseline run above, for the `integration` tests (Go cannot see a changed database) and to look for a flake. Database tests use the `integration` build tag and skip if their DSN is absent; skipped tests are not database verification.
 
 ## PostgreSQL integration
 
