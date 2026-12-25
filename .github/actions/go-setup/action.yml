@@ -37,6 +37,7 @@ runs:
         KEY: ${{ steps.cache.outputs.cache-primary-key }}
       run: |
         mkdir -p ~/.cache/golangci-lint
+        scripts/ci/go-cache.sh keep
         if [[ $SAVE == true ]]; then
           scripts/ci/go-cache.sh mark-unused
           echo "GO_CACHE_SAVE_KEY=$KEY" >> "$GITHUB_ENV"
