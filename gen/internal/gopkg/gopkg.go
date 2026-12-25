@@ -2,8 +2,6 @@
 // they generate into.
 package gopkg
 
-
-
 import (
 	"errors"
 	"fmt"
