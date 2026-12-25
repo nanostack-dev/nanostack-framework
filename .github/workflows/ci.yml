@@ -65,7 +65,9 @@ jobs:
         with:
           cache: test
           go-version-file: go.mod
-      - run: go test ./...
+      # -count=1: internal/layers reads the packages through `go list`, a child process that
+      # Go's test cache does not see, so a restored cache could replay a stale pass.
+      - run: go test -count=1 ./...
       - name: go.mod and go.sum are tidy
         run: go mod tidy -diff
       # internal/nanoexample wires every nano module, as a service does. A module
