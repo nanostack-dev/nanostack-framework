@@ -1,16 +1,9 @@
 # Testkit
 
-The framework testkit should extract only generic test harness infrastructure.
+The framework testkit holds only generic test infrastructure.
 
 ## Owns
 
-- Postgres, Redis, and WireMock container specs
-- environment variable injection
-- dynamic port allocation
-- app startup callbacks
-- health polling
-- generated client factory hooks
-- OpenAPI parsing and route enumeration helpers
 - a real Redis or Valkey server started on first use, with a key namespace per test, plus a server of its own that a test can restart, pause or disconnect, and a client that loses replies (`pkg/testkit/redistest`)
 
 ## Does Not Own

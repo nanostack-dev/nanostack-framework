@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
@@ -105,7 +106,7 @@ func TestResolveShapes(t *testing.T) {
 			if len(reqs) != tc.alts {
 				t.Errorf("alternatives = %d, want %d", len(reqs), tc.alts)
 			}
-			if got := reqs.Schemes(); !equal(got, tc.schemes) {
+			if got := reqs.Schemes(); !slices.Equal(got, tc.schemes) {
 				t.Errorf("schemes = %v, want %v", got, tc.schemes)
 			}
 			if got := reqs.Public(); got != tc.public {
@@ -123,7 +124,7 @@ func TestInheritsDocumentDefault(t *testing.T) {
 
 	inherited := requirementsFor(t, rr, "/inherits")
 	scopes, ok := inherited.ScopesFor("Bearer")
-	if !ok || !equal(scopes, []string{"global:read"}) {
+	if !ok || !slices.Equal(scopes, []string{"global:read"}) {
 		t.Fatalf("inherited scopes = %v (found=%v), want [global:read]", scopes, ok)
 	}
 
@@ -153,7 +154,7 @@ func TestEvaluateOr(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Evaluate = %v, want nil", err)
 		}
-		if !equal(tried, []string{"Bearer", "ApiKey"}) {
+		if !slices.Equal(tried, []string{"Bearer", "ApiKey"}) {
 			t.Errorf("tried %v, want document order [Bearer ApiKey]", tried)
 		}
 	})
@@ -171,7 +172,7 @@ func TestEvaluateOr(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Evaluate = %v, want nil", err)
 		}
-		if !equal(tried, []string{"Bearer"}) {
+		if !slices.Equal(tried, []string{"Bearer"}) {
 			t.Errorf("tried %v, want only [Bearer]", tried)
 		}
 	})
@@ -204,10 +205,10 @@ func TestEvaluateScopesArePerAlternative(t *testing.T) {
 	if !errors.Is(err, apisec.ErrUnauthorized) {
 		t.Fatalf("Evaluate = %v, want ErrUnauthorized", err)
 	}
-	if !equal(seen["Bearer"], []string{"flows:write"}) {
+	if !slices.Equal(seen["Bearer"], []string{"flows:write"}) {
 		t.Errorf("Bearer scopes = %v, want [flows:write]", seen["Bearer"])
 	}
-	if !equal(seen["ApiKey"], []string{"flows:read"}) {
+	if !slices.Equal(seen["ApiKey"], []string{"flows:read"}) {
 		t.Errorf("ApiKey scopes = %v, want [flows:read]", seen["ApiKey"])
 	}
 }
@@ -299,18 +300,6 @@ func req() *http.Request {
 	return httptest.NewRequest(http.MethodGet, "/either", nil)
 }
 
-func equal(a, b []string) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for i := range a {
-		if a[i] != b[i] {
-			return false
-		}
-	}
-	return true
-}
-
 type principalKey struct{}
 
 // TestEvaluateCarriesContextForward covers what openapi3filter's
@@ -341,7 +330,7 @@ func TestEvaluateCarriesContextForward(t *testing.T) {
 func TestEvaluateDiscardsFailedAlternativeContext(t *testing.T) {
 	reqs := requirementsFor(t, resolver(t), "/both")
 
-	_, err := reqs.Evaluate(
+	authorized, err := reqs.Evaluate(
 		context.Background(),
 		req(),
 		func(ctx context.Context, _ *http.Request, s apisec.SchemeRequirement) (context.Context, error) {
@@ -353,6 +342,9 @@ func TestEvaluateDiscardsFailedAlternativeContext(t *testing.T) {
 	)
 	if !errors.Is(err, apisec.ErrUnauthorized) {
 		t.Fatalf("Evaluate = %v, want ErrUnauthorized", err)
+	}
+	if got := authorized.Value(principalKey{}); got != nil {
+		t.Errorf("principal = %v, want nothing left by the failed alternative", got)
 	}
 }
 

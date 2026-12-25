@@ -57,16 +57,6 @@ func TestHeaderMatchesImportedFiles(t *testing.T) {
 	}
 }
 
-func TestRecordedBase(t *testing.T) {
-	base, err := recordedBase(filepath.Join("..", ".."))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !regexp.MustCompile(`^[0-9a-f]{40}$`).MatchString(base) {
-		t.Fatalf("recordedBase() = %q", base)
-	}
-}
-
 // Upstream's nested go.mod files require go-jet at a v2 tag. On the fork's module path
 // (no /v2) that version does not parse, so with a local replace it becomes v0.0.0.
 func TestRewriteGoModRequireWithLocalReplace(t *testing.T) {

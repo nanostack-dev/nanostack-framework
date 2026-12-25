@@ -202,40 +202,23 @@ func TestTortureVerifyCatchesADroppedScope(t *testing.T) {
 
 // torturePairs are the flags that declare the torture project to the single run.
 func torturePairs() []string {
-	var ctxScopes, names, stamps, presents []string
-	for col, fn := range torture.ContextScopes {
-		ctxScopes = append(ctxScopes, col+"="+fn)
-	}
-	for col, n := range torture.ScopeNames {
-		names = append(names, col+"="+n)
-	}
-	for col, fn := range torture.ContextStamps {
-		stamps = append(stamps, col+"="+fn)
-	}
-	for col, fn := range torture.ContextPresents {
-		presents = append(presents, col+"="+fn)
-	}
-	var implies []string
-	for col, to := range torture.ScopeImplies {
-		implies = append(implies, col+"="+to)
-	}
 	return []string{
 		"-dir",
 		tortureFixture,
 		"-scopes",
 		strings.Join(torture.Scopes, ","),
 		"-context-scopes",
-		strings.Join(ctxScopes, ","),
+		pairs(torture.ContextScopes),
 		"-scope-names",
-		strings.Join(names, ","),
+		pairs(torture.ScopeNames),
 		"-context-stamps",
-		strings.Join(stamps, ","),
+		pairs(torture.ContextStamps),
 		"-context-present",
-		strings.Join(presents, ","),
+		pairs(torture.ContextPresents),
 		"-context-fail-open",
 		"region_id",
 		"-scope-implies",
-		strings.Join(implies, ","),
+		pairs(torture.ScopeImplies),
 		"-database-columns",
 		strings.Join(torture.DatabaseColumns, ","),
 	}

@@ -4,6 +4,7 @@
 package configtest
 
 import (
+	"fmt"
 	"reflect"
 	"strconv"
 	"testing"
@@ -71,13 +72,7 @@ func parse(typ reflect.Type, s string) (reflect.Value, error) {
 		out.SetFloat(f)
 		return out, err
 	default:
-		return out, &unsupportedError{typ: typ}
+		return out, fmt.Errorf("configtest: unsupported field type %s", typ)
 	}
 	return out, nil
-}
-
-type unsupportedError struct{ typ reflect.Type }
-
-func (e *unsupportedError) Error() string {
-	return "configtest: unsupported field type " + e.typ.String()
 }

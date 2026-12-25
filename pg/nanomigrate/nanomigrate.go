@@ -24,10 +24,10 @@ const MigrationsTable = "schema_migrations"
 
 // ErrStopped is returned when the context ended before the last migration
 // ran. The migration in progress finished, so schema_migrations is clean.
-// Migrate returns it only when no migration failed and a migration is still
-// pending: a migration that fails while the context ends is returned as that
-// failure, and a run that finished every migration before the stop took
-// effect returns nil.
+// A migration that fails while the context ends is returned as that failure,
+// and a run that finished every migration before the stop took effect returns
+// nil. A stop before the run starts, or while it waits for the lock, returns
+// ErrStopped without a look for pending migrations.
 //
 // The error matches ErrStopped and wraps the cause of the stop, such as
 // context.Canceled, in one chain, so nano.Main counts a stop during Build as

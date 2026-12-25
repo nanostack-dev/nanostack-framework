@@ -30,20 +30,14 @@ func NullableStringKey[T any](column jet.ColumnString, value func(T) *string) Ke
 // binding it would fail in the database and not as an invalid cursor. MySQL
 // and SQLite text holds NUL.
 func textCodec() keyCodec[string] {
-	return keyCodec[string]{
-		encode: func(v string) any { return v },
-		decode: func(raw json.RawMessage) (string, error) {
-			var v string
-			err := json.Unmarshal(raw, &v)
-			return v, err
-		},
-		accept: func(d dialect, v string) error {
-			if d == dialectPostgres && strings.ContainsRune(v, 0) {
-				return errors.New("text contains NUL")
-			}
-			return nil
-		},
+	codec := jsonCodec[string]()
+	codec.accept = func(d dialect, v string) error {
+		if d == dialectPostgres && strings.ContainsRune(v, 0) {
+			return errors.New("text contains NUL")
+		}
+		return nil
 	}
+	return codec
 }
 
 // textLiteral is a text literal: a cast to text on PostgreSQL, a bound string
@@ -104,26 +98,19 @@ func enumKey[T any](
 ) Key[T] {
 	mustIdentifier("enum type", enumType)
 	allowed := slices.Clone(labels)
-	codec := keyCodec[string]{
-		encode: func(v string) any { return v },
-		decode: func(raw json.RawMessage) (string, error) {
-			var v string
-			err := json.Unmarshal(raw, &v)
-			return v, err
-		},
-		accept: func(d dialect, v string) error {
-			switch {
-			case slices.Contains(allowed, v):
-				return nil
-			case d == dialectMySQL && v == "":
-				// MySQL's value for an invalid label, index 0.
-				return nil
-			case d == dialectSQLite:
-				// SQLite text holds any value. It sorts before every label.
-				return nil
-			}
-			return fmt.Errorf("not a %s label", enumType)
-		},
+	codec := jsonCodec[string]()
+	codec.accept = func(d dialect, v string) error {
+		switch {
+		case slices.Contains(allowed, v):
+			return nil
+		case d == dialectMySQL && v == "":
+			// MySQL's value for an invalid label, index 0.
+			return nil
+		case d == dialectSQLite:
+			// SQLite text holds any value. It sorts before every label.
+			return nil
+		}
+		return fmt.Errorf("not a %s label", enumType)
 	}
 	key := newKey(column, nullable, value, codec, func(d dialect, v string) keyBound {
 		if d == dialectPostgres {
@@ -223,9 +210,6 @@ func inetKey[T any](column jet.ColumnString, nullable bool, value func(T) *strin
 			v, err := text.decode(raw)
 			if err != nil {
 				return "", err
-			}
-			if strings.ContainsRune(v, 0) {
-				return "", errors.New("text contains NUL")
 			}
 			return v, checkInet(v)
 		},

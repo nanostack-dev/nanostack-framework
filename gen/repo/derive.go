@@ -368,24 +368,6 @@ func splitTerms(s string, toks []word) ([]word, bool) {
 	return walk(s)
 }
 
-// splitPreds resolves "ProductIDAndExternalID" against the Go fields of the
-// columns, longest first.
-func splitPreds(s string, fields []string) ([]string, bool) {
-	toks := make([]word, len(fields))
-	for i, f := range fields {
-		toks[i] = word{f, f}
-	}
-	got, ok := splitTerms(s, toks)
-	if !ok {
-		return nil, false
-	}
-	out := make([]string, len(got))
-	for i, t := range got {
-		out[i] = t.field
-	}
-	return out, true
-}
-
 // splitAnd splits a name's properties at each And before an upper-case
 // letter.
 func splitAnd(s string) []string {

@@ -27,7 +27,7 @@ func Planned(dir string, files []string) []string {
 	fset := token.NewFileSet()
 	for _, path := range files {
 		f, err := parser.ParseFile(fset, path, nil, parser.SkipObjectResolution)
-		if err == nil && (callsImplement(f) || callsSearch(f)) {
+		if err == nil && (callsNanorepo(f, "Implement") || callsNanorepo(f, "Search")) {
 			out = append(out, filepath.Join(dir, derivedFile(path)))
 		}
 	}
@@ -152,7 +152,7 @@ func (p *parsedPackage) read(path string, f *ast.File) {
 			p.readMethod(d)
 		}
 	}
-	pairs, searches := implementCalls(f), callsSearch(f)
+	pairs, searches := implementCalls(f), callsNanorepo(f, "Search")
 	if len(pairs) > 0 || searches {
 		p.declaring = append(p.declaring, parsedFile{path: path, f: f})
 		p.implements[path] = pairs
@@ -195,32 +195,26 @@ func ownRepo(f *ast.File) bool {
 		strings.HasPrefix(first, strings.TrimSpace(legacyHeader))
 }
 
-// callsSearch reports whether f calls nanorepo.Search[...].
-func callsSearch(f *ast.File) bool {
+// callsNanorepo reports whether f calls the generic function fn of nanorepo,
+// whatever its type arguments: an interface of another package or an
+// instantiated generic interface binds too.
+func callsNanorepo(f *ast.File, fn string) bool {
 	name := nanorepoName(f)
+	if name == "" {
+		return false
+	}
 	found := false
 	ast.Inspect(f, func(n ast.Node) bool {
-		if ix, ok := n.(*ast.IndexExpr); ok && name != "" {
-			sel, isSel := ix.X.(*ast.SelectorExpr)
-			found = found || isSel && sel.Sel.Name == "Search" && identOf(sel.X) != nil &&
-				identOf(sel.X).Name == name
+		var x ast.Expr
+		switch ix := n.(type) {
+		case *ast.IndexExpr:
+			x = ix.X
+		case *ast.IndexListExpr:
+			x = ix.X
 		}
-		return !found
-	})
-	return found
-}
-
-// callsImplement reports whether f calls nanorepo.Implement[...], whatever
-// its type arguments: an interface of another package or an instantiated
-// generic interface binds too.
-func callsImplement(f *ast.File) bool {
-	name := nanorepoName(f)
-	found := false
-	ast.Inspect(f, func(n ast.Node) bool {
-		if ix, ok := n.(*ast.IndexListExpr); ok && name != "" {
-			sel, isSel := ix.X.(*ast.SelectorExpr)
-			found = found || isSel && sel.Sel.Name == "Implement" && identOf(sel.X) != nil &&
-				identOf(sel.X).Name == name
+		if sel, ok := x.(*ast.SelectorExpr); ok && sel.Sel.Name == fn {
+			id := identOf(sel.X)
+			found = found || id != nil && id.Name == name
 		}
 		return !found
 	})

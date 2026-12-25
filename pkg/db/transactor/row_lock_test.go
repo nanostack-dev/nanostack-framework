@@ -24,32 +24,6 @@ func inFakeTx(ctx context.Context) context.Context {
 	return transactor.WithTx(ctx, &sql.Tx{})
 }
 
-func TestRowLockAddsTheRequestedClause(t *testing.T) {
-	for name, test := range map[string]struct {
-		lock func(context.Context) context.Context
-		want string
-	}{
-		"for share":         {transactor.ForShare, "FOR SHARE"},
-		"for update":        {transactor.ForUpdate, "FOR UPDATE"},
-		"for no key update": {transactor.ForNoKeyUpdate, "FOR NO KEY UPDATE"},
-		"for key share":     {transactor.ForKeyShare, "FOR KEY SHARE"},
-		"nowait": {func(ctx context.Context) context.Context {
-			return transactor.WithRowLock(ctx, postgres.UPDATE().NOWAIT())
-		}, "FOR UPDATE NOWAIT"},
-	} {
-		t.Run(name, func(t *testing.T) {
-			lockedCtx := test.lock(inFakeTx(context.Background()))
-			stmt, err := transactor.WithRequestedRowLockForTest(lockedCtx, selectLockedRow())
-			if err != nil {
-				t.Fatalf("err = %v", err)
-			}
-			if query, _ := stmt.Sql(); !strings.HasSuffix(strings.TrimSpace(query), test.want+";") {
-				t.Fatalf("query %q does not end with %s", query, test.want)
-			}
-		})
-	}
-}
-
 func TestRowLockLeavesAnUnlockedQueryAlone(t *testing.T) {
 	stmt := selectLockedRow()
 	got, err := transactor.WithRequestedRowLockForTest(context.Background(), stmt)
@@ -89,6 +63,9 @@ func TestRowLockWritesExactlyOneForClause(t *testing.T) {
 		"for share":         {transactor.ForShare, selectSQL + "FOR SHARE;\n"},
 		"for no key update": {transactor.ForNoKeyUpdate, selectSQL + "FOR NO KEY UPDATE;\n"},
 		"for key share":     {transactor.ForKeyShare, selectSQL + "FOR KEY SHARE;\n"},
+		"nowait": {func(ctx context.Context) context.Context {
+			return transactor.WithRowLock(ctx, postgres.UPDATE().NOWAIT())
+		}, selectSQL + "FOR UPDATE NOWAIT;\n"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			for baseName, base := range map[string]postgres.SelectStatement{

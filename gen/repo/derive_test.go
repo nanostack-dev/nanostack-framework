@@ -35,25 +35,6 @@ func TestProvingKey(t *testing.T) {
 	}
 }
 
-// Properties split on whole column names, longest first, so a column whose
-// name holds And still parses.
-func TestSplitPreds(t *testing.T) {
-	t.Parallel()
-	fields := []string{"ID", "ProductID", "BrandAndModel", "Brand", "Email"}
-	for in, want := range map[string][]string{
-		"ProductIDAndEmail":     {"ProductID", "Email"},
-		"BrandAndModelAndEmail": {"BrandAndModel", "Email"},
-		"BrandAndEmail":         {"Brand", "Email"},
-		"ProductIDAndMail":      nil,
-		"ProductIDEmail":        nil,
-	} {
-		got, ok := splitPreds(in, fields)
-		if !slices.Equal(got, want) || ok != (want != nil) {
-			t.Errorf("splitPreds(%q) = %v, %v; want %v", in, got, ok, want)
-		}
-	}
-}
-
 // A parameter name spells a column in its usual Go forms; a name that is
 // no column binds by position.
 func TestColumnNamed(t *testing.T) {
@@ -111,18 +92,21 @@ func TestSuggestNamed(t *testing.T) {
 }
 
 // A short name is a word of a derived name beside the Go fields, and the
-// longest word wins: the field ProductID beats the short name Product.
+// longest word wins: the field ProductID beats the short name Product. A
+// column whose name holds And still parses.
 func TestSplitTerms(t *testing.T) {
 	t.Parallel()
 	toks := []word{{"ID", "ID"}, {"OrganizationID", "OrganizationID"}, {"ProductID", "ProductID"},
 		{"WorkspaceID", "WorkspaceID"}, {"Org", "OrganizationID"}, {"Product", "ProductID"},
-		{"Workspace", "WorkspaceID"}}
+		{"Workspace", "WorkspaceID"}, {"Brand", "Brand"}, {"BrandAndModel", "BrandAndModel"}}
 	for in, want := range map[string][]string{
 		"OrgAndWorkspaceAndID":              {"OrganizationID", "WorkspaceID", "ID"},
 		"OrganizationIDAndWorkspaceIDAndID": {"OrganizationID", "WorkspaceID", "ID"},
 		"ProductIDAndID":                    {"ProductID", "ID"},
 		"ProductAndID":                      {"ProductID", "ID"},
 		"OrgAndProductIDAndWorkspace":       {"OrganizationID", "ProductID", "WorkspaceID"},
+		"BrandAndModelAndID":                {"BrandAndModel", "ID"},
+		"BrandAndID":                        {"Brand", "ID"},
 		"OrgID":                             nil,
 		"OrgAndNope":                        nil,
 	} {

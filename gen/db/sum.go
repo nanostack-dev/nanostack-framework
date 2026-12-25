@@ -3,6 +3,7 @@ package gendb
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -32,7 +33,6 @@ const sumVersion = "1"
 // "image postgres:18-alpine" or "migration 000001_init.up.sql <sha256>"; an
 // output has a path and a hash.
 type line struct {
-	kind string // "input" or "output"
 	// key names an input: "format", "image", "schema", "generator gen",
 	// "generator db" or "migration <file>". path names an output, relative
 	// to <Out>/<Name>, slash-separated.
@@ -54,14 +54,14 @@ func digest(data []byte) string {
 // inputLines returns the inputs of a run, in a fixed order.
 func inputLines(p project.Postgres, migrations []migration) []line {
 	lines := []line{
-		{kind: "input", key: "format", value: sumVersion},
-		{kind: "input", key: "image", value: p.Image},
-		{kind: "input", key: "schema", value: p.Schema},
-		{kind: "input", key: "generator gen", value: moduleVersion(genModule)},
-		{kind: "input", key: "generator db", value: moduleVersion(dbModule)},
+		{key: "format", value: sumVersion},
+		{key: "image", value: p.Image},
+		{key: "schema", value: p.Schema},
+		{key: "generator gen", value: moduleVersion(genModule)},
+		{key: "generator db", value: moduleVersion(dbModule)},
 	}
 	for _, m := range migrations {
-		lines = append(lines, line{kind: "input", key: "migration " + m.name, value: digest(m.data)})
+		lines = append(lines, line{key: "migration " + m.name, value: digest(m.data)})
 	}
 	return lines
 }
@@ -79,9 +79,9 @@ func moduleVersion(path string) string {
 			continue
 		}
 		if m.Replace != nil {
-			return orDefault(m.Replace.Version, "(replaced)")
+			return cmp.Or(m.Replace.Version, "(replaced)")
 		}
-		return orDefault(m.Version, "(devel)")
+		return cmp.Or(m.Version, "(devel)")
 	}
 	return "(devel)"
 }
@@ -130,14 +130,14 @@ func readSum(out string) (sumFile, error) {
 			if uqErr != nil {
 				return sumFile{}, fmt.Errorf("line %d: %w", n, uqErr)
 			}
-			s.inputs = append(s.inputs, line{kind: kind, key: rest[:i], value: value})
+			s.inputs = append(s.inputs, line{key: rest[:i], value: value})
 		case "output":
 			hash, path, ok := strings.Cut(rest, " ")
 			if !ok || len(hash) != sha256.Size*2 || !filepath.IsLocal(filepath.FromSlash(path)) {
 				return sumFile{}, fmt.Errorf("line %d: an output is \"output <sha256> <path>\", "+
 					"with a path under the directory of nanogen.sum", n)
 			}
-			s.outputs = append(s.outputs, line{kind: kind, path: path, hash: hash})
+			s.outputs = append(s.outputs, line{path: path, hash: hash})
 		default:
 			return sumFile{}, fmt.Errorf("line %d: unknown line %q", n, kind)
 		}

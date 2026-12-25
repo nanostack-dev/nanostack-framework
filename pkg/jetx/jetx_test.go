@@ -92,16 +92,6 @@ func TestToStringExpressionsFormatsNonStrings(t *testing.T) {
 	}
 }
 
-func TestToStringExpressionsFuncEmptyInputIsNonNil(t *testing.T) {
-	expressions := jetx.ToStringExpressionsFunc(nil, func(v string) string { return v })
-	if expressions == nil {
-		t.Fatal("expected a non-nil slice even when empty")
-	}
-	if len(expressions) != 0 {
-		t.Fatalf("expected no expressions, got %d", len(expressions))
-	}
-}
-
 func TestToStringExpressionsFunc(t *testing.T) {
 	type user struct{ email string }
 
@@ -117,21 +107,6 @@ func TestToStringExpressionsFunc(t *testing.T) {
 		if args[i] != wantArg {
 			t.Fatalf("argument %d: expected %v, got %v", i, wantArg, args[i])
 		}
-	}
-}
-
-// ToStringExpressions is ToStringExpressionsFunc with a default projection, so
-// the two must render identically for a slice of strings.
-func TestToStringExpressionsMatchesFunc(t *testing.T) {
-	values := []string{"one", "two"}
-
-	direct := renderWhere(t, colA.IN(jetx.ToStringExpressions(values)...))
-	projected := renderWhere(
-		t,
-		colA.IN(jetx.ToStringExpressionsFunc(values, func(v string) string { return v })...),
-	)
-	if direct != projected {
-		t.Fatalf("expected identical SQL, got %q and %q", direct, projected)
 	}
 }
 

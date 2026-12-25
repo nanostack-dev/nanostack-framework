@@ -1,7 +1,5 @@
 // This file is Nanostack-only (not in go-jet): db/keyset at the edges of the
-// PostgreSQL types. It is the copy of
-// pkg/db/transactor/keyset_bounds_integration_test.go that calls db/keyset
-// directly. See db/UPSTREAM.md.
+// PostgreSQL types. See db/UPSTREAM.md.
 
 package postgres
 

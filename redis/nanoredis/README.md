@@ -4,7 +4,7 @@ The framework's Redis integrations, in one tree so they share their connection a
 
 | Package | What it is |
 | --- | --- |
-| [`cache`](cache/README.md) | The nano module of the shared cache (`cache.Module`, `cache.Store`, typed `cache.Cache[T]`). Its `Store` is the Redis connection the other packages build on. Formerly `redis/nanocache`, which now forwards here for one release. |
+| [`cache`](cache/README.md) | The nano module of the shared cache (`cache.Module`, `cache.Store`, typed `cache.Cache[T]`). Its `Store` is the Redis connection the other packages build on. |
 | [`throttle`](#throttle) | A per-key rate limiter shared by every replica. |
 | [`semaphore`](#semaphore) | Up to N leased permits per key shared by every replica; a permit that is not released ends with its lease. |
 
@@ -35,7 +35,7 @@ The key is a sorted set of permit IDs scored by the end of their lease (ms). Eve
 
 ## Tests
 
-`go test ./redis/nanoredis/...` covers, without Redis, the configuration, both failure policies with no client and against a closed port, the deadline against a server that never answers, and the throttled warning. The integration suites run against the shared server of `redis/internal/redistest` (Docker, or `REDIS_TEST_ADDR`): burst, retry-after, rate over time, all-or-nothing `AllowN`, concurrent clients, key expiry, lease reclaim, double and late release, and `Extend`.
+`go test ./redis/nanoredis/...` covers, without Redis, the configuration, both failure policies with no client and against a closed port, the deadline against a server that never answers, and the throttled warning. The integration suites run against the shared server of `internal/redistest` (Docker, or `REDIS_TEST_ADDR`): burst, retry-after, rate over time, all-or-nothing `AllowN`, concurrent clients, key expiry, lease reclaim, double and late release, and `Extend`.
 
 ```sh
 go test -tags=integration -race -count=1 ./redis/...

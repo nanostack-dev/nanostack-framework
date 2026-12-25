@@ -111,7 +111,7 @@ func (r *resolver) resolveSearch(fn *types.Func, s *searchDecl) {
 	}
 	sig, _ := fn.Type().(*types.Signature)
 	res := sig.Results()
-	want := "(" + r.l.searchResult(dom, r.qualified) + ", error)"
+	want := "(search.Result[" + r.qualified(dom) + "], error)"
 	if res.Len() != 2 || !isSearchResult(res.At(0).Type(), dom) || !isError(res.At(1).Type()) {
 		got := "nothing"
 		if res.Len() > 0 {
@@ -186,11 +186,6 @@ func (r *resolver) mapperField(fn *types.Func, s *searchDecl, m *searchMethod, s
 	}
 	m.mapper = "r." + fields[0] + "." + sel.Sel.Name
 	return true
-}
-
-// searchResult renders search.Result[dom].
-func (l *loaded) searchResult(dom types.Type, qualified func(types.Type) string) string {
-	return "search.Result[" + qualified(dom) + "]"
 }
 
 // isSearchResult reports whether t is search.Result[dom] of db/search.

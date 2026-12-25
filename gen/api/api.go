@@ -35,6 +35,7 @@
 package genapi
 
 import (
+	"cmp"
 	"errors"
 	"flag"
 	"fmt"
@@ -54,6 +55,7 @@ import (
 
 	"github.com/nanostack-dev/nanostack-framework/core/nano/project"
 	"github.com/nanostack-dev/nanostack-framework/gen"
+	"github.com/nanostack-dev/nanostack-framework/gen/internal/relpath"
 	"github.com/nanostack-dev/nanostack-framework/http/nanohttp/oapitemplates"
 )
 
@@ -125,7 +127,7 @@ func Generate(opts Options) ([]gen.File, error) {
 		if c.Dir == "" {
 			return nil, gen.Errorf("", 0, "set the client's Dir", "client %d (package %s) has no Dir", i, c.Package)
 		}
-		f, renderErr := render(opts.Spec, c.Dir, orDefault(c.File, DefaultClientFile), version,
+		f, renderErr := render(opts.Spec, c.Dir, cmp.Or(c.File, DefaultClientFile), version,
 			clientConfig(c.Package), c.PlainTypes)
 		if renderErr != nil {
 			return nil, renderErr
@@ -254,7 +256,7 @@ func renderServer(spec string, server project.Package, pkg, version string) ([]g
 	if err != nil {
 		return nil, generateError(spec, version, err)
 	}
-	header := nanoHeader(relativeTo(server.Dir, spec))
+	header := nanoHeader(relpath.To(server.Dir, spec))
 	src, err := withHeader(code, version, header)
 	if err != nil {
 		return nil, err
@@ -264,7 +266,7 @@ func renderServer(spec string, server project.Package, pkg, version string) ([]g
 		return nil, err
 	}
 	return []gen.File{
-		{Path: filepath.Join(server.Dir, orDefault(server.File, DefaultServerFile)), Data: src},
+		{Path: filepath.Join(server.Dir, cmp.Or(server.File, DefaultServerFile)), Data: src},
 		{Path: filepath.Join(server.Dir, HandlersFile), Data: handlers},
 	}, nil
 }
@@ -290,7 +292,7 @@ func render(spec, dir, file, version string, cfg codegen.Configuration, plain bo
 	if err != nil {
 		return gen.File{}, generateError(spec, version, err)
 	}
-	src, err := withHeader(code, version, nanoHeader(relativeTo(dir, spec)))
+	src, err := withHeader(code, version, nanoHeader(relpath.To(dir, spec)))
 	if err != nil {
 		return gen.File{}, err
 	}
@@ -409,26 +411,4 @@ func packageName(dir string) (string, error) {
 	slices.Sort(found)
 	return "", gen.Errorf(dir, 0, "keep one package in the server directory",
 		"the Go files declare several packages: %s", strings.Join(found, ", "))
-}
-
-// relativeTo returns path relative to dir, slash-separated, so the header is
-// the same on every machine.
-func relativeTo(dir, path string) string {
-	absPath, errPath := filepath.Abs(path)
-	absDir, errDir := filepath.Abs(dir)
-	if errPath != nil || errDir != nil {
-		return filepath.ToSlash(path)
-	}
-	rel, err := filepath.Rel(absDir, absPath)
-	if err != nil {
-		return filepath.ToSlash(path)
-	}
-	return filepath.ToSlash(rel)
-}
-
-func orDefault(s, def string) string {
-	if s == "" {
-		return def
-	}
-	return s
 }

@@ -12,7 +12,7 @@ import (
 
 	"github.com/redis/go-redis/v9"
 
-	"github.com/nanostack-dev/nanostack-framework/redis/internal/redistest"
+	"github.com/nanostack-dev/nanostack-framework/internal/redistest"
 	"github.com/nanostack-dev/nanostack-framework/redis/nanoredis"
 	"github.com/nanostack-dev/nanostack-framework/redis/nanoredis/cache"
 	"github.com/nanostack-dev/nanostack-framework/redis/nanoredis/throttle"

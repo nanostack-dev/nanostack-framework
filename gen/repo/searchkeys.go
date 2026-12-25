@@ -174,7 +174,7 @@ func (c *collector) pickKey(col *colRef, k *sortKey, nullable bool) bool {
 	}
 	k.ctor, k.value = ctor, col.col.value
 	if conv != "" {
-		k.value = types.Typ[convKind(conv)]
+		k.value = types.Universe.Lookup(conv).Type()
 	}
 	if nullable {
 		k.ctor, k.ptrConv, k.value = "Nullable"+ctor, conv, types.NewPointer(k.value)
@@ -241,18 +241,6 @@ func convTo(v types.Type, kind types.BasicKind) string {
 		return ""
 	}
 	return types.Typ[kind].Name()
-}
-
-func convKind(name string) types.BasicKind {
-	switch name {
-	case "int64":
-		return types.Int64
-	case "float64":
-		return types.Float64
-	case "float32":
-		return types.Float32
-	}
-	return types.String
 }
 
 // enumKey sets the enum's type name and labels: the constants of the model

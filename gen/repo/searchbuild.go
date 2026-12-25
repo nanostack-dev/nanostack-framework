@@ -158,8 +158,7 @@ func (c *collector) builderTenant(b *builder) {
 		"ScopeFunc): searchexec.DefineSpec refuses it when the package starts", s.name)
 }
 
-// scopeType is the scope value of the search: struct{} with no field, the
-// field's type with one, else the generated <Name>Scope.
+// scopeName is the name of the generated scope type, <Name>Scope.
 func (b *builder) scopeName() string { return b.s.name + "Scope" }
 
 // builderFrom checks that a From function that takes a value takes the

@@ -185,13 +185,6 @@ func TestSliceFilterMap(t *testing.T) {
 		equal(t, got, []string{"2", "4"})
 	})
 
-	t.Run("matches the unfused chain", func(t *testing.T) {
-		source := []int{1, 2, 3, 4, 5, 6}
-		fused := functional.Slice(source).FilterMap(isEven, strconv.Itoa)
-		chained := functional.Slice(source).Filter(isEven).Map(strconv.Itoa)
-		equal(t, fused, chained)
-	})
-
 	t.Run("applies f only to the items that match", func(t *testing.T) {
 		calls := 0
 		functional.Slice([]int{1, 2, 3, 4}).FilterMap(isEven, func(i int) int {

@@ -1,6 +1,6 @@
 # redis/nanoredis/cache
 
-The nano module for the shared cache. It replaces the fx module `modules/cache`, and it was `redis/nanocache` until v0.23.0-beta.9 (that path now forwards here for one release).
+The nano module for the shared cache. It replaces the fx module `modules/cache`.
 
 - **Provides:** `Store` from `NewStore(ctx, Config, *slog.Logger)`. Services use the typed `Cache[T]` from `New[T](store, prefix, ttl, logger)`, which returns `ErrInvalidPrefix` for an empty prefix or a prefix with a glob character or a trailing `:` (two caches must not have nested prefixes such as `a` and `a:b`): it owns a key namespace and the JSON encoding, and it degrades to the loader when Redis fails.
 - **Store:** the Redis store when `address` is set and Redis answers a ping within 5 seconds. Otherwise the no-op store, which caches nothing, as the fx module does: a per-instance cache would keep entries that no other instance can evict.

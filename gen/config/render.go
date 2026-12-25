@@ -28,7 +28,7 @@ func renderGo(m *model) ([]byte, error) {
 
 	var body strings.Builder
 	w := func(format string, args ...any) { fmt.Fprintf(&body, format, args...) }
-	bind := bindName(m)
+	bind := bindFuncName(m.typeName)
 	w("// %s reads every %s setting from src, applies defaults, parses and\n", bind, m.typeName)
 	w("// validates each value, and returns all issues together as a\n")
 	w("// *nanoconf.Error. Precedence: environment variable, then the secret store\n")
@@ -63,8 +63,6 @@ func renderGo(m *model) ([]byte, error) {
 	}
 	return src, nil
 }
-
-func bindName(m *model) string { return bindFuncName(m.typeName) }
 
 // bindFuncName is Bind for the conventional Config type and Bind<Type>
 // otherwise, so a package may hold more than one root.

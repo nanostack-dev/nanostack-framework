@@ -1,5 +1,5 @@
-// Package redistest gives the integration tests of the redis modules a real
-// Redis or Valkey server.
+// Package redistest runs the real Redis or Valkey server behind the public
+// pkg/testkit/redistest and the tests of the redis modules.
 //
 // The server starts on first use and is shared by every test of the test
 // binary. Each test gets its own key namespace, emptied when the test ends,
@@ -9,12 +9,13 @@
 // starts a container (REDIS_TEST_IMAGE, default DefaultImage) through
 // testcontainers, which removes it when the test binary exits.
 //
-// It is the layered copy of the two functions of pkg/testkit/redistest that
-// the redis modules use: that package depends on pkg/redisx, which carries
-// zerolog, so a layered package may not import it (internal/layers).
+// It imports no framework package: the public one depends on pkg/redisx, which
+// carries zerolog, so a layered package may not import that one
+// (internal/layers).
 package redistest
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"fmt"
@@ -33,7 +34,8 @@ const (
 	// DefaultImage is the server image started when REDIS_TEST_IMAGE is empty.
 	DefaultImage = "valkey/valkey:8.1-alpine"
 
-	startTimeout = 2 * time.Minute
+	// StartTimeout bounds the start of a server.
+	StartTimeout = 2 * time.Minute
 )
 
 //nolint:gochecknoglobals // One server per test binary is the point of the package.
@@ -50,14 +52,22 @@ func Addr(t testing.TB) string {
 	return addr
 }
 
+// Client returns a go-redis client to the shared server, closed when the test
+// ends.
+func Client(t testing.TB) *redis.Client {
+	t.Helper()
+	rdb := redis.NewClient(&redis.Options{Addr: Addr(t)})
+	t.Cleanup(func() { _ = rdb.Close() })
+	return rdb
+}
+
 // Namespace returns a key prefix unique to the test. When the test ends, every
-// key that contains it is deleted.
+// key that contains it is deleted, including hash-tagged keys.
 func Namespace(t testing.TB) string {
 	t.Helper()
 	namespace := "test-" + strings.ToLower(rand.Text()[:12])
-	rdb := redis.NewClient(&redis.Options{Addr: Addr(t)})
+	rdb := Client(t)
 	t.Cleanup(func() {
-		defer func() { _ = rdb.Close() }()
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		iter := rdb.Scan(ctx, 0, "*"+namespace+"*", 500).Iterator()
@@ -75,13 +85,10 @@ func Namespace(t testing.TB) string {
 
 func start() (string, error) {
 	if addr := os.Getenv("REDIS_TEST_ADDR"); addr != "" {
-		return addr, ping(addr)
+		return addr, Ping(addr)
 	}
-	image := os.Getenv("REDIS_TEST_IMAGE")
-	if image == "" {
-		image = DefaultImage
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), startTimeout)
+	image := Image()
+	ctx, cancel := context.WithTimeout(context.Background(), StartTimeout)
 	defer cancel()
 	container, err := testcontainers.GenericContainer(ctx, testcontainers.GenericContainerRequest{
 		Image:        image,
@@ -98,10 +105,14 @@ func start() (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("read the address of %s: %w", image, err)
 	}
-	return endpoint, ping(endpoint)
+	return endpoint, Ping(endpoint)
 }
 
-func ping(addr string) error {
+// Image is the server image: REDIS_TEST_IMAGE, or DefaultImage.
+func Image() string { return cmp.Or(os.Getenv("REDIS_TEST_IMAGE"), DefaultImage) }
+
+// Ping checks that the server at addr answers.
+func Ping(addr string) error {
 	rdb := redis.NewClient(&redis.Options{Addr: addr})
 	defer func() { _ = rdb.Close() }()
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)

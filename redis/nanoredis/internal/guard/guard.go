@@ -112,9 +112,6 @@ func NewRunner(client *redis.Client, name string, opts []Option) (*Runner, error
 	return &Runner{client: client, name: name, settings: settings}, nil
 }
 
-// Name is the limiter's name.
-func (r *Runner) Name() string { return r.name }
-
 // FailOpen reports whether the policy admits when Redis does not answer.
 func (r *Runner) FailOpen() bool { return r.settings.Policy == FailOpen }
 

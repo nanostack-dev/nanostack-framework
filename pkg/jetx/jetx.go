@@ -102,22 +102,17 @@ func BuildDateRangeFilter(column jet.ColumnTimestampz, from, to *time.Time) jet.
 // CombineFilters ANDs the filters that are present, left to right, and returns
 // nil when none of them are.
 func CombineFilters(filters ...jet.BoolExpression) jet.BoolExpression {
-	var combined jet.BoolExpression
-	for _, filter := range filters {
-		switch {
-		case filter == nil:
-			continue
-		case combined == nil:
-			combined = filter
-		default:
-			combined = combined.AND(filter)
-		}
-	}
-	return combined
+	return combine(filters, jet.BoolExpression.AND)
 }
 
 // CombineFiltersWithOr is CombineFilters with OR.
 func CombineFiltersWithOr(filters ...jet.BoolExpression) jet.BoolExpression {
+	return combine(filters, jet.BoolExpression.OR)
+}
+
+func combine(
+	filters []jet.BoolExpression, join func(a, b jet.BoolExpression) jet.BoolExpression,
+) jet.BoolExpression {
 	var combined jet.BoolExpression
 	for _, filter := range filters {
 		switch {
@@ -126,7 +121,7 @@ func CombineFiltersWithOr(filters ...jet.BoolExpression) jet.BoolExpression {
 		case combined == nil:
 			combined = filter
 		default:
-			combined = combined.OR(filter)
+			combined = join(combined, filter)
 		}
 	}
 	return combined

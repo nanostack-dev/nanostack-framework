@@ -12,4 +12,3 @@ The starter baseline should include:
 - `internal/db/gen` for generated go-jet code
 - `migrations/`
 - `application.yaml`
-- CT harness entry points using `pkg/testkit/ct` once available

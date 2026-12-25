@@ -28,10 +28,6 @@ func IsRequestURL(value string) bool {
 	}
 
 	normalized := templatePattern.ReplaceAllString(trimmed, "https://placeholder.local")
-	if normalized == "https://placeholder.local" {
-		return true
-	}
-
 	parsed, err := url.Parse(normalized)
 	if err == nil && parsed.Scheme != "" && parsed.Host != "" {
 		return true

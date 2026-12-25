@@ -545,13 +545,7 @@ func fileError(path string, err error) *gen.Error {
 // relative paths resolved from base and reported relative to the root.
 func (r *runner) problem(step, base string, err error) {
 	for _, e := range gen.Errors(err) {
-		file := e.File
-		if file != "" {
-			if !filepath.IsAbs(file) && base != "" {
-				file = filepath.Join(base, file)
-			}
-			file = r.rel(file)
-		}
+		file := r.relFrom(base, e.File)
 		fix := e.Fix
 		if fix == "" {
 			fix = "none known; an error without a fix is a nanostack gen bug, report it"
@@ -559,6 +553,15 @@ func (r *runner) problem(step, base string, err error) {
 		r.notes = append(r.notes, Event{Step: step, Level: LevelError, File: file, Line: e.Line, Msg: e.Msg,
 			Fix: fix, env: errors.Is(e, gen.ErrEnvironment)})
 	}
+}
+
+// relFrom returns file, resolved from base when it is relative, relative to
+// the root. No file stays "".
+func (r *runner) relFrom(base, file string) string {
+	if file != "" && base != "" && !filepath.IsAbs(file) {
+		file = filepath.Join(base, file)
+	}
+	return r.rel(file)
 }
 
 // rel returns path relative to the root, slash-separated.

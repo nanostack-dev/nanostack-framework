@@ -5,8 +5,6 @@ Small generic value types for chaining computations that may be absent or may fa
 - `Option[T]` — a value that may legitimately be **absent**. No error state: a lookup that can also fail returns `(Option[T], error)`.
 - `Result[T]` — a value that may have **failed**. This is the type that carries an error.
 - `Validation[T]` — a value or **every** reason it could not be produced. Accumulates instead of short-circuiting.
-- `Either[L,R]` — exactly one of two outcomes, where **neither side is an error**.
-- `Lazy[T]` — a value computed at most once, on first access.
 - `Seq[T]` — a slice with chainable operations. Plain `[]T` underneath, so it crosses any API boundary unchanged.
 - `Tuple2[A,B]` … `Tuple9[…]` — fixed-arity grouping, for a chain step that needs to hand more than one value to the next.
 
@@ -102,25 +100,6 @@ name, email, age := v.Value().Unpack()
 This is narrower than Vavr's `Validation`, which carries both a short-circuiting `flatMap` and an accumulating `ap`/`combine` and leaves the choice to the caller. Offering both on one type is a trap: reaching for `FlatMap` silently drops back to first-error reporting.
 
 `Err()` joins the accumulated errors with `errors.Join`, so a `Validation` leaves the package as an ordinary Go error and every individual failure stays `errors.Is`-matchable.
-
-## Either is not the error type
-
-`Either[L,R]` is right-biased — `Map` and `FlatMap` act on the Right, and a Left passes through untouched — following Scala 2.12+ and Vavr.
-
-Reach for it only when **neither side is a failure**: a cache hit versus a fresh fetch, a discriminated union off a webhook payload. When one side *is* an error, `Result[T]` is the type — it is `Either[error, T]` with the Left already fixed, which is why Scala right-biased `Either` and deprecated its projections in the first place.
-
-`ToOption` maps a Left to `None`, for exactly that reason — a Left is not a failure, so there is nothing to carry forward but absence. Use `Fold` or `ToResult(func(L) error)` when the Left payload must survive.
-
-## Lazy, and when to prefer sync.OnceValue
-
-`Lazy[T]` computes at most once, on first `Get`, and is safe under concurrent access.
-
-```go
-cfg := functional.NewLazy(loadExpensiveConfig)
-label := cfg.Map(func(c Config) string { return c.Name })   // neither forced yet
-```
-
-`Map` stays lazy in both directions and memoizes its own result. That is the difference from `sync.OnceValue`, which memoizes one call and hands back a `func() T`: composing those re-runs the outer function on every read. Use `sync.OnceValue` when nothing derives from the value, and `Lazy` when something does.
 
 ## Seq replaces the package-level slice helpers
 

@@ -301,13 +301,13 @@ func TestDroppedOrderKeyIsAnError(t *testing.T) {
 	mustExec(t, db, `INSERT INTO "order" (id, org_id, product_id, workspace_id, "by", "and", order_by, brand_and_model,
 		id_and_name, name, name_key) VALUES ($1,$2,$3,'w1','by-w1-1','a','o','b','i','n','twin')`,
 		uuid.New(), orgs[0], products[0])
-	_, err := orders.FindByOrgAndProductAndWorkspaceAndBy(workspacescopeCtx("w1"), orgs[0], products[0], "by-w1-1")
+	_, err := orders.FindByOrgAndProductAndWorkspaceAndBy(ctxOf("w1"), orgs[0], products[0], "by-w1-1")
 	if !errors.Is(err, transactor.ErrMoreThanOneRow) {
 		t.Errorf("err = %v, want ErrMoreThanOneRow", err)
 	}
 	// Another product has one row of that value: still one.
 	if o, oErr := orders.FindByOrgAndProductAndWorkspaceAndBy(
-		workspacescopeCtx("w1"),
+		ctxOf("w1"),
 		orgs[0],
 		products[1],
 		"by-w1-1",
@@ -316,8 +316,6 @@ func TestDroppedOrderKeyIsAnError(t *testing.T) {
 		t.Errorf("other product: %v %v", o, oErr)
 	}
 }
-
-func workspacescopeCtx(ws string) context.Context { return ctxOf(ws) }
 
 // A table with a tenant column and no key: finds return every matching row,
 // and a delete removes only its tenant's rows.

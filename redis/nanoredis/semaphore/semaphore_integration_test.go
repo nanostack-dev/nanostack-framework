@@ -11,7 +11,7 @@ import (
 
 	"github.com/redis/go-redis/v9"
 
-	"github.com/nanostack-dev/nanostack-framework/redis/internal/redistest"
+	"github.com/nanostack-dev/nanostack-framework/internal/redistest"
 	"github.com/nanostack-dev/nanostack-framework/redis/nanoredis"
 	"github.com/nanostack-dev/nanostack-framework/redis/nanoredis/cache"
 	"github.com/nanostack-dev/nanostack-framework/redis/nanoredis/semaphore"
@@ -147,7 +147,7 @@ func TestSemaphoreIsSharedByConcurrentClients(t *testing.T) {
 	if got := most.Load(); got < 1 || got > permits {
 		t.Errorf("%d replicas held up to %d permits at once, want 1 to %d", replicas, got, permits)
 	}
-	if n, err := newSlots(t, name, permits).Available(t.Context(), "shared"); err != nil || n != permits {
+	if n, err := redisPool(t, name, permits).Available(t.Context(), "shared"); err != nil || n != permits {
 		t.Errorf("Available after every release = %d, %v; want %d", n, err, permits)
 	}
 }
@@ -157,7 +157,7 @@ func TestSemaphoreKeyExpiresWithItsLeases(t *testing.T) {
 	t.Parallel()
 	name := redistest.Namespace(t) + ":slots"
 	slots := redisPool(t, name, 2)
-	client := rawClient(t)
+	client := redistest.Client(t)
 	short := mustAcquire(t, slots, "user", 100*time.Millisecond)
 	ttl, err := client.PTTL(t.Context(), name+":user").Result()
 	if err != nil || ttl <= 0 || ttl > 100*time.Millisecond {
@@ -176,11 +176,6 @@ func TestSemaphoreKeyExpiresWithItsLeases(t *testing.T) {
 	}
 }
 
-func newSlots(t *testing.T, name string, permits int) semaphore.Pool {
-	t.Helper()
-	return redisPool(t, name, permits)
-}
-
 func redisPool(t *testing.T, name string, permits int) semaphore.Pool {
 	t.Helper()
 	store := cache.NewRedisStore(redis.NewClient(&redis.Options{Addr: redistest.Addr(t)}))
@@ -190,13 +185,6 @@ func redisPool(t *testing.T, name string, permits int) semaphore.Pool {
 		t.Fatal(err)
 	}
 	return pool
-}
-
-func rawClient(t *testing.T) *redis.Client {
-	t.Helper()
-	client := redis.NewClient(&redis.Options{Addr: redistest.Addr(t)})
-	t.Cleanup(func() { _ = client.Close() })
-	return client
 }
 
 func mustAcquire(t *testing.T, slots semaphore.Pool, key string, lease time.Duration) semaphore.Permit {

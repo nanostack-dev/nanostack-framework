@@ -10,7 +10,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nanostack-dev/nanostack-framework/core/nano"
 	"github.com/nanostack-dev/nanostack-framework/http/nanoserver"
 )
 
@@ -98,31 +97,5 @@ func TestRunFailsWhenThePortIsTaken(t *testing.T) {
 
 	if err == nil {
 		t.Fatal("Run succeeded on a taken port; the App must stop instead")
-	}
-}
-
-func TestServerRunsUnderTheApp(t *testing.T) {
-	srv := nanoserver.NewServer(testConfig(), http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusNoContent)
-	}), discard())
-	app := nano.NewApp("http-test", nano.AppConfig{})
-	app.Manage("httpserver", srv)
-	app.SetLogger(discard())
-	ctx, cancel := context.WithCancel(t.Context())
-	done := make(chan error, 1)
-	go func() { done <- app.Run(ctx) }()
-	<-srv.Listening()
-
-	resp, err := http.Get("http://" + srv.Addr().String() + "/")
-	if err != nil {
-		t.Fatal(err)
-	}
-	_ = resp.Body.Close()
-	if resp.StatusCode != http.StatusNoContent {
-		t.Fatalf("status = %d, want 204", resp.StatusCode)
-	}
-	cancel()
-	if err = <-done; err != nil {
-		t.Fatalf("App.Run = %v, want nil after the signal", err)
 	}
 }

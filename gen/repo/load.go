@@ -305,16 +305,12 @@ func (l *loaded) verify(decls *declarations, out *rendered, failing bool, missin
 			if !failing || !consequence(e.Msg, missing) {
 				other = append(other, e)
 			}
-		case failing:
-			if path, reason, ok := failedImport(pkg, e.Msg); ok {
-				imports = append(imports, l.importProblem(decls, out, file, src, line, path, reason))
-			}
 		default:
 			if path, reason, ok := failedImport(pkg, e.Msg); ok {
 				imports = append(imports, l.importProblem(decls, out, file, src, line, path, reason))
-				continue
+			} else if !failing {
+				gaps = append(gaps, l.gap(decls, out, file, src, line, e.Msg))
 			}
-			gaps = append(gaps, l.gap(decls, out, file, src, line, e.Msg))
 		}
 	}
 	if len(imports) > 0 {

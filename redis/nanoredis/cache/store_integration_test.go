@@ -9,13 +9,13 @@ import (
 	"time"
 
 	"github.com/nanostack-dev/nanostack-framework/core/nano"
-	"github.com/nanostack-dev/nanostack-framework/redis/internal/redistest"
+	"github.com/nanostack-dev/nanostack-framework/internal/redistest"
 	"github.com/nanostack-dev/nanostack-framework/redis/nanoredis/cache"
 )
 
 // Only a real server shows that NewStore connects, that EvictPattern finds
 // keys with SCAN and that Stop closes the client. The server is the shared
-// one of redis/internal/redistest:
+// one of internal/redistest:
 //
 //	go test -tags=integration ./redis/nanoredis/cache/
 

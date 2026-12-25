@@ -14,6 +14,7 @@
 package searchtest
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -219,8 +220,8 @@ func validPage(p Page, limit int, first bool) error {
 func CheckRefusals(ctx context.Context, suite Suite, s Scope) []error {
 	scope := s.Body
 	suite = withDefaults(suite)
-	cursorCode := orDefault(suite.Refusals.CursorCode, "INVALID_CURSOR")
-	sortCode := orDefault(suite.Refusals.SortCode, "INVALID_SORT")
+	cursorCode := cmp.Or(suite.Refusals.CursorCode, "INVALID_CURSOR")
+	sortCode := cmp.Or(suite.Refusals.SortCode, "INVALID_SORT")
 	var errs []error
 	refuse := func(name string, body map[string]any, code string) {
 		if err := expectRefusal(ctx, suite, body, code); err != nil {
@@ -452,13 +453,6 @@ func requireField[V any](raw map[string]json.RawMessage, name string, into *V) e
 		return fmt.Errorf("field %q: %w", name, err)
 	}
 	return nil
-}
-
-func orDefault(value, fallback string) string {
-	if value == "" {
-		return fallback
-	}
-	return value
 }
 
 func truncate(body []byte) string {

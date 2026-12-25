@@ -99,9 +99,9 @@ func foreignKeysMethod(
 		if fk.Name != "" { // SQLite keeps no name
 			fmt.Fprintf(&b, "\t\t\tName: %s,\n", strconv.Quote(fk.Name))
 		}
-		fmt.Fprintf(&b, "\t\t\tColumns: %s,\n", stringSlice(fk.Columns))
+		fmt.Fprintf(&b, "\t\t\tColumns: %#v,\n", fk.Columns)
 		fmt.Fprintf(&b, "\t\t\tReferences: %s,\n", strconv.Quote(fk.ReferencedTable))
-		fmt.Fprintf(&b, "\t\t\tReferencedColumns: %s,\n", stringSlice(fk.ReferencedColumns))
+		fmt.Fprintf(&b, "\t\t\tReferencedColumns: %#v,\n", fk.ReferencedColumns)
 		if fk.ReferencedSchema != "" && fk.ReferencedSchema != schema {
 			fmt.Fprintf(&b, "\t\t\tReferencedSchema: %s,\n", strconv.Quote(fk.ReferencedSchema))
 		}
@@ -130,15 +130,6 @@ func checkMethodName(table metadata.Table, builder TableSQLBuilder, method strin
 		}
 	}
 	return nil
-}
-
-// stringSlice returns the Go literal of a []string.
-func stringSlice(values []string) string {
-	quoted := make([]string, len(values))
-	for i, v := range values {
-		quoted[i] = strconv.Quote(v)
-	}
-	return "[]string{" + strings.Join(quoted, ", ") + "}"
 }
 
 // docComment returns text as // comment lines of at most 80 columns.

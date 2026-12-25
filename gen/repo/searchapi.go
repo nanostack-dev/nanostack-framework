@@ -283,7 +283,7 @@ func (a *apiCheck) bindFilter(bf *builderField, st *types.Struct, owner string, 
 			if p == nil {
 				if explicit { // A4
 					a.errorf(op.node, "add "+name+" to "+owner+", or wrap the filter in nanorepo.GoOnly(...)",
-						"%s.%s binds API filter property %q, which %s does not have", f.name, opLabel(op), name,
+						"%s.%s binds API filter property %q, which %s does not have", f.name, op.name, name,
 						owner)
 				}
 				continue
@@ -332,9 +332,6 @@ func filterOps(f *searchFilter) []searchOp {
 	}
 	return f.ops
 }
-
-// opLabel names an operator in a message: In, or Range.
-func opLabel(op searchOp) string { return op.name }
 
 // apiNames returns the API filter properties of one operator of f, and
 // whether the declaration names them (API or Range with names). Without
