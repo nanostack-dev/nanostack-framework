@@ -2,7 +2,7 @@
 // they generate into.
 package gopkg
 
-// Measuring CI.
+
 
 import (
 	"errors"
