@@ -2,6 +2,7 @@ package migrations
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 
 	"github.com/nanostack-dev/nanostack-framework/modules/config"
@@ -10,9 +11,13 @@ import (
 	"go.uber.org/fx"
 )
 
+// ProvideMigrationConfig reads the migrations section over the defaults. A
+// missing section keeps the defaults; a malformed value is an error.
 func ProvideMigrationConfig(loader config.Loader) (MigrationConfig, error) {
 	cfg := MigrationConfig{BasePath: "./migrations", Enabled: true, Validate: true}
-	_ = loader.LoadConfig("migrations", &cfg)
+	if err := loader.LoadConfig("migrations", &cfg); err != nil && !errors.Is(err, config.ErrKeyNotFound) {
+		return MigrationConfig{}, fmt.Errorf("migrations: load config: %w", err)
+	}
 	return cfg, nil
 }
 

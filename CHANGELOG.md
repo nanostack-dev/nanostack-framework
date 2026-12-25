@@ -2,6 +2,14 @@
 
 One section per module and version, newest first. Each section uses Added, Changed, Deprecated, Removed and Fixed. [RELEASING.md](RELEASING.md) gives the release steps and the upgrade notes. A "Next release" section holds merged changes that no tag has yet.
 
+## Next release: config errors (root)
+
+### Added
+- `modules/config`: `ErrKeyNotFound`, the error `LoadConfig` wraps for a missing section. The message stays the same.
+
+### Fixed
+- `modules/migrations` and `modules/pglock` fail the start on a malformed value in their section, such as `leaseDuration: 30` (no unit) or a non-boolean `enabled`. They kept the default and logged nothing. A missing section still takes the defaults, and `false` or a zero value is still accepted.
+
 ## v0.23.0-beta.11, gen/v0.23.0-beta.12 and pkg/functional/v0.23.0-beta.2
 
 Upgrade with [RELEASING.md](RELEASING.md#upgrade-from-v0230-beta10). `db` keeps `db/v0.23.0-beta.6`: it changed inside only. The exported names of `gen` and the code that it writes stay the same, apart from the fixes below.

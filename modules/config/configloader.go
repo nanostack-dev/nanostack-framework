@@ -12,6 +12,10 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
+// ErrKeyNotFound is the error that LoadConfig wraps when the file has no such
+// section. A module with defaults for every field ignores this error only.
+var ErrKeyNotFound = errors.New("not found")
+
 type Loader interface {
 	Init(configPath string, dotEnvPath string) error
 	LoadConfig(configKey string, cfg any) error
@@ -89,7 +93,7 @@ func (c *LoaderImpl) LoadConfig(configKey string, cfg any) error {
 	}
 	subConfig, exists := c.nanostackConfig[configKey]
 	if !exists {
-		return fmt.Errorf("configuration key %q not found", configKey)
+		return fmt.Errorf("configuration key %q %w", configKey, ErrKeyNotFound)
 	}
 	subConfigYAML, err := yaml.Marshal(subConfig)
 	if err != nil {
