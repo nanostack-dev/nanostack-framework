@@ -2,6 +2,7 @@ package pglock
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 	"time"
 
@@ -18,12 +19,14 @@ const (
 	defaultHeartbeatFrequency = 1 * time.Second
 )
 
+// Config marks every field optional: the loader counts a false or zero value
+// as missing otherwise.
 type Config struct {
-	TableName          string        `yaml:"tableName"`
-	AutoCreateTable    bool          `yaml:"autoCreateTable"`
-	LeaseDuration      time.Duration `yaml:"leaseDuration"`
-	HeartbeatFrequency time.Duration `yaml:"heartbeatFrequency"`
-	TestOnStartup      bool          `yaml:"testOnStartup"`
+	TableName          string        `yaml:"tableName"          optional:"true"`
+	AutoCreateTable    bool          `yaml:"autoCreateTable"    optional:"true"`
+	LeaseDuration      time.Duration `yaml:"leaseDuration"      optional:"true"`
+	HeartbeatFrequency time.Duration `yaml:"heartbeatFrequency" optional:"true"`
+	TestOnStartup      bool          `yaml:"testOnStartup"      optional:"true"`
 }
 
 // NewClient returns the lock client over db. A zero duration takes its
@@ -77,6 +80,8 @@ func NewClient(_ fx.Lifecycle, log zerolog.Logger, db *sql.DB, cfg Config) (*cpg
 	return client, nil
 }
 
+// ProvideConfig reads the pglock section over the defaults. A missing section
+// keeps the defaults; a malformed value is an error.
 func ProvideConfig(loader config.Loader) (Config, error) {
 	cfg := Config{
 		TableName:          "pglock_locks",
@@ -85,6 +90,8 @@ func ProvideConfig(loader config.Loader) (Config, error) {
 		HeartbeatFrequency: defaultHeartbeatFrequency,
 		TestOnStartup:      true,
 	}
-	_ = loader.LoadConfig("pglock", &cfg)
+	if err := loader.LoadConfig("pglock", &cfg); err != nil && !errors.Is(err, config.ErrKeyNotFound) {
+		return Config{}, fmt.Errorf("pglock: load config: %w", err)
+	}
 	return cfg, nil
 }

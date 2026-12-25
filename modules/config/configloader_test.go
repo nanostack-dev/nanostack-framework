@@ -1,6 +1,7 @@
 package config
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -73,4 +74,22 @@ app:
 	err = loader2.Init(configPath, tempDir)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "failed to read secret file for DB_PASSWORD_FILE")
+}
+
+func TestLoadConfigMissingKey(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "application.yaml")
+	if err := os.WriteFile(path, []byte("core:\n  environment: test\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	loader := NewConfigLoader()
+	if err := loader.Init(path, t.TempDir()); err != nil {
+		t.Fatal(err)
+	}
+
+	err := loader.LoadConfig("skills", &struct{}{})
+
+	// Consumers compare the message, so it stays word for word.
+	if !errors.Is(err, ErrKeyNotFound) || err.Error() != `configuration key "skills" not found` {
+		t.Fatalf("LoadConfig of a missing key = %v, want ErrKeyNotFound with its message", err)
+	}
 }

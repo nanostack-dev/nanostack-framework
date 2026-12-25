@@ -22,12 +22,14 @@ import (
 	"github.com/rs/zerolog"
 )
 
+// MigrationConfig marks every field optional: the loader counts a false or
+// zero value as missing otherwise.
 type MigrationConfig struct {
-	Enabled      bool   `yaml:"enabled"`
-	BasePath     string `yaml:"basePath"`
-	Validate     bool   `yaml:"validate"`
-	AutoFixDirty bool   `yaml:"autoFixDirty"`
-	ForceVersion uint   `yaml:"forceVersion"`
+	Enabled      bool   `yaml:"enabled"      optional:"true"`
+	BasePath     string `yaml:"basePath"     optional:"true"`
+	Validate     bool   `yaml:"validate"     optional:"true"`
+	AutoFixDirty bool   `yaml:"autoFixDirty" optional:"true"`
+	ForceVersion uint   `yaml:"forceVersion" optional:"true"`
 }
 
 type MigrationProvider struct {
