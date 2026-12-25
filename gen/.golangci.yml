@@ -10,6 +10,10 @@ run:
   # configuration came from.
   relative-path-mode: cfg
   timeout: 10m
+  # The default is every core, and on many cores the extra threads mostly
+  # compete: a full lint on 11 cores costs two to three times the CPU of four,
+  # and takes as long. Several lints then also fit on one machine.
+  concurrency: 4
 formatters:
   enable:
     - goimports
