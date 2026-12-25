@@ -23,8 +23,9 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      - uses: actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c # v6.4.0
+      - uses: ./.github/actions/go-setup
         with:
+          cache: lint
           go-version-file: go.mod
       - name: Generated lint config is current, exclusions match their budget
         run: go run ./lint/cmd/lintconfig -check
@@ -32,6 +33,7 @@ jobs:
         with:
           version-file: .golangci-lint-version
           install-only: true
+          skip-cache: true
       # A full ./... run, so warn-unused names only rules that match nothing anywhere.
       - name: Lint, and fail on an exclusion rule that matches nothing
         run: |
@@ -52,14 +54,16 @@ jobs:
       - name: Lint smoke, generic methods neither crash nor hang the linters
         timeout-minutes: 10
         run: go test -tags lintsmoke -count=1 -v ./lint/smoke/
+      - uses: ./.github/actions/go-cache-save
 
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      - uses: actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c # v6.4.0
+      - uses: ./.github/actions/go-setup
         with:
+          cache: test
           go-version-file: go.mod
       - run: go test ./...
       - name: go.mod and go.sum are tidy
@@ -74,6 +78,7 @@ jobs:
       # The api step writes the example's std-http server with the nano templates.
       - name: Generated code of http/nanohttp/internal/example is current (nanostack gen -check)
         run: go -C gen run ./cmd/nanostack gen -check -dir ../http/nanohttp/internal/example
+      - uses: ./.github/actions/go-cache-save
 
   # The container tests behind the integration tag, which the test job does not
   # build. No -race: golang-migrate's GracefulStop races under -race (see
@@ -95,8 +100,9 @@ jobs:
           --health-retries 30
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      - uses: actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c # v6.4.0
+      - uses: ./.github/actions/go-setup
         with:
+          cache: integration
           go-version-file: go.mod
       # Each package starts its own server through testcontainers (Docker is on
       # ubuntu-latest), so the packages run in parallel.
@@ -112,6 +118,7 @@ jobs:
         run: >-
           go test -tags integration -count=1 -p 1
           ./pkg/db/... ./pkg/testkit/searchtest/... ./modules/migrations/... ./modules/postgres/...
+      - uses: ./.github/actions/go-cache-save
 
   # A known advisory that the code reaches fails the pull request. The version is
   # pinned so a new govulncheck release cannot change the verdict unannounced.
@@ -141,8 +148,9 @@ jobs:
         working-directory: pkg/functional
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      - uses: actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c # v6.4.0
+      - uses: ./.github/actions/go-setup
         with:
+          cache: functional
           go-version-file: pkg/functional/go.mod
       - run: go vet ./...
       - run: go test -race -count=1 ./...
@@ -153,6 +161,7 @@ jobs:
         with:
           version-file: pkg/functional/.golangci-lint-version
           install-only: true
+          skip-cache: true
       # The ruleguard rules in gorules/ import go-ruleguard/dsl, which only the root module
       # requires, so lint runs in a workspace of the repository's modules (as in db.yml).
       - name: Lint
@@ -161,46 +170,67 @@ jobs:
         run: |
           (cd ../.. && go work init . ./pkg/functional)
           golangci-lint run ./...
+      - uses: ./.github/actions/go-cache-save
 
   # gen holds the generators and the nanostack CLI (gen/cmd/nanostack). It is its own module, so
   # that golang.org/x/tools and the other generator dependencies stay out of the root
   # module's graph; the root `go test ./...` and lint do not reach it.
+  # Its checks run in parallel jobs: in one job they took 165 s, the longest of the
+  # workflow.
   gen:
+    name: gen (${{ matrix.part }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Every package but db, pipeline and repo, which the parts below test. A new
+          # package lands here by itself.
+          - part: tests
+            run: go list ./... | grep -vE '/gen/(db|pipeline|repo)(/|$)' | xargs go test -count=1
+          # The tests behind the integration tag start PostgreSQL and TimescaleDB
+          # containers (Docker is on ubuntu-latest): the db step's key rule against a live
+          # catalogue, the goldens, nanogen.sum and the orphans of a dropped table, and
+          # every helper of the generated repository base. The tag only adds test files, so
+          # these runs hold every untagged test of their packages too.
+          - part: pipeline and db step
+            run: go test -tags integration -count=1 ./db/... ./pipeline/...
+          - part: repo
+            run: go test -tags integration -count=1 ./repo/...
+          - part: vet and lint
+            run: go vet ./... && go mod tidy -diff
+            lint: true
     defaults:
       run:
         working-directory: gen
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      - uses: actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c # v6.4.0
+      - uses: ./.github/actions/go-setup
         with:
+          cache: gen-${{ strategy.job-index }}
           go-version-file: gen/go.mod
-          cache-dependency-path: |
-            go.sum
-            gen/go.sum
-      - run: go vet ./...
-      - run: go test -count=1 ./...
-      # The tests behind the integration tag start PostgreSQL and TimescaleDB
-      # containers (Docker is on ubuntu-latest): the db step's key rule against a live
-      # catalogue, the goldens, nanogen.sum and the orphans of a dropped table, and
-      # every helper of the generated repository base.
-      - name: db step and repo base on PostgreSQL (testcontainers)
-        run: go test -tags integration -count=1 ./db/... ./pipeline/... ./repo/...
-      - name: go.mod and go.sum are tidy
-        run: go mod tidy -diff
+      - name: Run ${{ matrix.part }}
+        env:
+          RUN: ${{ matrix.run }}
+        run: bash -eo pipefail -c "$RUN"
       - name: Generated lint config is current
+        if: matrix.lint
         working-directory: .
         run: go run ./lint/cmd/lintconfig -check -dir gen
       - uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        if: matrix.lint
         with:
           version-file: gen/.golangci-lint-version
           install-only: true
+          skip-cache: true
       # The ruleguard rules in gorules/ import go-ruleguard/dsl, which only the root module
       # requires, so lint runs in a workspace of the repository's modules (as in functional).
       - name: Lint
+        if: matrix.lint
         env:
           GOWORK: ""
         run: |
           (cd .. && go work init . ./gen)
           golangci-lint run ./...
+      - uses: ./.github/actions/go-cache-save

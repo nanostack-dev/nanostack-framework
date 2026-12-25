@@ -202,8 +202,10 @@ jobs:
           fi
           echo "ok: ${RELEASE_TAG:-pull request rules}"
 
-  # A released module must not ship a known advisory that its code reaches. On a
-  # pull request every released module is checked; at a tag, the tagged one.
+  # A released module must not ship a known advisory that its code reaches. At a
+  # tag the tagged module is checked. On a pull request ci.yml's vulncheck runs
+  # the same scan on ., pkg/functional and gen every time, so this job adds db,
+  # which db.yml scans only when db or pkg/functional changed.
   vulncheck:
     needs: check
     runs-on: ubuntu-latest
@@ -231,6 +233,7 @@ jobs:
             v*) dirs=. ;;
             *) dirs=". db pkg/functional gen" ;;
           esac
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then dirs=db; fi
           for dir in $dirs; do
             echo "== $dir"
             (cd "$dir" && go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...)
