@@ -74,6 +74,10 @@ nanostack:
 
 golangci-lint shows one finding per line by default (`uniq-by-line`). Fixing a finding can uncover a second one on the same line, so lint again after each fix.
 
+## Local cost
+
+The base sets `run.concurrency` to 4. By default golangci-lint uses every core, and on a machine with many cores a full lint then costs two to three times the CPU for about the same time. Pass `-j` to use another number for one run.
+
 ## Run it in CI
 
 ```yaml
