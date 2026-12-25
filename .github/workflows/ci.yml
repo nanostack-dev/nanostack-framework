@@ -124,22 +124,25 @@ jobs:
 
   # A known advisory that the code reaches fails the pull request. The version is
   # pinned so a new govulncheck release cannot change the verdict unannounced.
-  # db.yml covers db and db/tests; release.yml runs the same check on a tag.
+  # These are the four released modules; release.yml runs the same check on a tag.
+  # db.yml adds db/tests.
   vulncheck:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       matrix:
-        dir: [".", pkg/functional, gen]
+        dir: [".", pkg/functional, gen, db]
     defaults:
       run:
         working-directory: ${{ matrix.dir }}
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      - uses: actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c # v6.4.0
+      - uses: ./.github/actions/go-setup
         with:
+          cache: vulncheck-${{ strategy.job-index }}
           go-version-file: ${{ matrix.dir }}/go.mod
       - run: go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...
+      - uses: ./.github/actions/go-cache-save
 
   # pkg/functional is its own module, so the root `go test ./...` does not reach it.
   functional:
