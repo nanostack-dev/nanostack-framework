@@ -360,8 +360,8 @@ func apiNames(f *searchFilter, op searchOp) (names []string, explicit bool) {
 	return []string{base}, false // Eq, Is
 }
 
-// pluralWord is the plural of the last word of a snake case name:
-// status -> statuses, category -> categories, id -> ids.
+// pluralWord is the plural of the last word of a snake case or camel case
+// name: status -> statuses, category -> categories, id -> ids.
 func pluralWord(s string) string {
 	switch {
 	case strings.HasSuffix(s, "ss"), strings.HasSuffix(s, "us"), strings.HasSuffix(s, "x"),

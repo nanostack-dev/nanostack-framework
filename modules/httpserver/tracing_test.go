@@ -3,7 +3,6 @@ package httpserver
 import (
 	"net/http"
 	"net/http/httptest"
-	"slices"
 	"testing"
 
 	"github.com/go-chi/chi/v5"
@@ -36,15 +35,10 @@ func TestServerSpansNamedByRouteAndHealthUntraced(t *testing.T) {
 			})
 		}},
 	}.withDefaults()
-	router, err := setupRouter(options, zerolog.Nop(), nil)
+	handler, err := buildHandler(Params{Logger: zerolog.Nop(), TracerProvider: provider}, options)
 	if err != nil {
 		t.Fatal(err)
 	}
-	handler := http.Handler(router)
-	for _, v := range slices.Backward(options.Middlewares) {
-		handler = v(handler)
-	}
-	handler = tracingMiddleware(provider)(handler)
 
 	handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/products/prd_123", nil))
 	if !sawSpan {

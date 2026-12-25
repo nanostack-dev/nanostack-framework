@@ -17,5 +17,5 @@ searchmethod.go:78: SearchNoBase runs on the generated itemsBase, but noBaseImpl
   fix: embed it: add itemsBase as a field of noBaseImpl, set to newItemsBase(db) in the constructor
 searchmethod.go:94: Repository.SearchNoMapperField: Map((itemMapper).toItem): repositoryImpl has no field of type itemMapper, so SearchNoMapperField cannot call the mapper
   fix: give repositoryImpl one field of type itemMapper, set in the constructor
-searchmethod.go:100: search Unused is declared, and no method takes an UnusedSearch
-  fix: add SearchUnuseds(ctx context.Context, q UnusedSearch) (search.Result[Item], error) to Repository, or remove the declaration
+searchmethod.go:100: search Gateway is declared, and no method takes a GatewaySearch
+  fix: add SearchGateways(ctx context.Context, q GatewaySearch) (search.Result[Item], error) to Repository, or remove the declaration

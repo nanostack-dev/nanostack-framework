@@ -148,6 +148,30 @@ func TestCheckReportsDriftAndWritesNothing(t *testing.T) {
 	}
 }
 
+// TestStringRuleNamingATimeValueCompiles: only a duration rule needs the time
+// import, not a string value that holds "time.".
+func TestStringRuleNamingATimeValueCompiles(t *testing.T) {
+	if testing.Short() {
+		t.Skip("runs the go command")
+	}
+	dir, err := os.MkdirTemp("testdata", "timename-") //nolint:usetesting // must sit inside the module
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	src := "package timename\n\n// Config is the configuration.\ntype Config struct {\n" +
+		"\t// Runtime version.\n\tRuntime string `config:\"runtime\" validate:\"oneof=runtime.v1 runtime.v2\"`\n}\n"
+	if err = os.WriteFile(filepath.Join(dir, "config.go"), []byte(src), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err = Run(Options{Dir: dir}); err != nil {
+		t.Fatal(err)
+	}
+	if out, buildErr := exec.CommandContext(t.Context(), "go", "build", "./"+dir).CombinedOutput(); buildErr != nil {
+		t.Fatalf("go build: %v\n%s", buildErr, out)
+	}
+}
+
 // TestSourceErrorsNameTheFix is the table of the generator's error paths:
 // each one is a *gen.Error at the field's file and line, with a fix.
 func TestSourceErrorsNameTheFix(t *testing.T) {

@@ -104,7 +104,7 @@ defer sub.Close()
 
 - `Subscribe` returns after the server has confirmed the subscription, so every message published after that is delivered.
 - The handler runs for one message at a time, in publication order.
-- A message that does not decode, an error from the handler and a panic in the handler go to `OnError`, and the subscription continues. Without `OnError`, they are logged at error level with the context logger.
+- A message that does not decode, an error from the handler and a panic in the handler go to `OnError`, and the subscription continues. Without `OnError`, they are logged at error level with the context logger, or with the installed base logger when the context carries none (`pkg/log.Ctx`).
 - `Close` stops the subscription and waits for the running handler to return. It is safe to call more than once. The subscription also ends when the context given to `Subscribe` ends; `Done` tells you when it stopped.
 - Delivery is at most once. A subscriber gets only the messages published while it is connected. go-redis subscribes again after a lost connection, and messages published in between are lost. `OnError` then receives an error that matches `ErrResubscribed`, so a subscriber that keeps derived state, such as a local cache, can rebuild it.
 - A handler slower than the publishers does not lose messages in the client. The server keeps the backlog until its `client-output-buffer-limit` for pub/sub, then closes the connection. That loss comes to `OnError` as `ErrResubscribed` too.

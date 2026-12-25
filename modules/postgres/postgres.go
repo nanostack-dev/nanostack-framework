@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"database/sql/driver"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/nanostack-dev/nanostack-framework/modules/config"
@@ -34,16 +35,24 @@ type Config struct {
 	SSLMode  string `yaml:"sslmode,omitempty"`
 }
 
+// DSN returns the lib/pq connection string. The text values are quoted, so an
+// empty one, or one with spaces or quotes, is read back as it is.
 func (c Config) DSN() string {
 	return fmt.Sprintf(
 		"host=%s port=%d user=%s password=%s dbname=%s sslmode=%s",
-		c.Host,
+		quote(c.Host),
 		c.Port,
-		c.User,
-		c.Password,
-		c.DBName,
-		c.SSLMode,
+		quote(c.User),
+		quote(c.Password),
+		quote(c.DBName),
+		quote(c.SSLMode),
 	)
+}
+
+// quote writes a lib/pq key/value value: single quotes, with backslash and
+// quote escaped.
+func quote(value string) string {
+	return "'" + strings.NewReplacer(`\`, `\\`, `'`, `\'`).Replace(value) + "'"
 }
 
 type Params struct {

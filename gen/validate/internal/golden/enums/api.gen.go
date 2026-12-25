@@ -108,6 +108,7 @@ type Body struct {
 	Kind     *BodyKind     `json:"kind,omitempty"`
 	Mode     *BodyMode     `json:"mode,omitempty"`
 	Priority *BodyPriority `json:"priority,omitempty"`
+	Repeated interface{}   `json:"repeated,omitempty"`
 	Status   *Status       `json:"status,omitempty"`
 	Statuses *[]Status     `json:"statuses,omitempty"`
 }

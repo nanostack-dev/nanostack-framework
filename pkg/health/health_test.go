@@ -7,6 +7,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"testing/synctest"
+	"time"
 )
 
 func TestHandler(t *testing.T) {
@@ -85,6 +87,28 @@ func TestDynamicRegistry(t *testing.T) {
 		if payload["db"] != "HEALTHY" || payload["redis"] != "UNHEALTHY: connection pool exhausted" ||
 			payload["status"] != "UNHEALTHY" {
 			t.Fatalf("expected unhealthy status, got: %+v", payload)
+		}
+	})
+}
+
+// A checker that ignores its context is reported after the timeout, and the
+// other results are kept.
+func TestEvaluateDoesNotWaitForACheckerThatIgnoresItsContext(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		release := make(chan struct{})
+		defer close(release)
+		reg := NewRegistry()
+		reg.Register(NewChecker("db", func(context.Context) error { <-release; return nil }))
+		reg.Register(NewChecker("redis", func(context.Context) error { return nil }))
+		began := time.Now()
+
+		results, healthy := reg.Evaluate(t.Context())
+
+		if took := time.Since(began); took != checkTimeout {
+			t.Fatalf("Evaluate took %s, want %s", took, checkTimeout)
+		}
+		if healthy || results["db"] != "UNHEALTHY: context deadline exceeded" || results["redis"] != "HEALTHY" {
+			t.Fatalf("Evaluate = %v, healthy %v", results, healthy)
 		}
 	})
 }

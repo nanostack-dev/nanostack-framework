@@ -8,7 +8,8 @@ import (
 	"runtime/debug"
 
 	"github.com/redis/go-redis/v9"
-	"github.com/rs/zerolog"
+
+	"github.com/nanostack-dev/nanostack-framework/pkg/log"
 )
 
 // Topic is a typed Redis pub/sub channel.
@@ -36,7 +37,8 @@ func (t Topic[T]) WithCodec(codec Codec[T]) Topic[T] {
 // OnError receives the messages a subscriber could not decode, the errors and
 // panics of its handler, and ErrResubscribed after a lost connection. The
 // subscription continues after each one. Without OnError they are logged at
-// error level with the context logger.
+// error level with the context logger, or with the installed base logger when
+// ctx carries none (see pkg/log.Ctx).
 func (t Topic[T]) OnError(fn func(ctx context.Context, err error)) Topic[T] {
 	t.onError = fn
 	return t
@@ -151,7 +153,7 @@ func (t Topic[T]) report(ctx context.Context, err error) {
 		t.onError(ctx, err)
 		return
 	}
-	zerolog.Ctx(ctx).Error().Err(err).Str("channel", t.channel).Msg("pub/sub message not handled")
+	log.Ctx(ctx).Error().Err(err).Str("channel", t.channel).Msg("pub/sub message not handled")
 }
 
 // Subscription is a running subscription to a Topic.

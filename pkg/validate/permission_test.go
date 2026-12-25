@@ -9,7 +9,15 @@ func TestIsPermissionName(t *testing.T) {
 			t.Fatalf("expected valid permission %q", value)
 		}
 	}
-	invalid := []string{"", "document", "document:", "Document:create", "document:create:extra"}
+	invalid := []string{
+		"",
+		"document",
+		"document:",
+		"Document:create",
+		"document:create:extra",
+		" document:create",
+		"document: create ",
+	}
 	for _, value := range invalid {
 		if IsPermissionName(value) {
 			t.Fatalf("expected invalid permission %q", value)

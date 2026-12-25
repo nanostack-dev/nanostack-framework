@@ -447,8 +447,9 @@ func (a *App) startHook(ctx, startCtx context.Context, h *hook) error {
 // StartTimeout: the Starter was handed the cancellation and is expected to
 // unwind, and Stop must not stop its dependencies under it. A Starter that
 // still succeeds is marked active, so Stop stops it in reverse order, and
-// callStarter returns the interruption. A Starter abandoned at the deadline
-// is watched: when it succeeds late, the watcher stops it.
+// callStarter returns the interruption. When Stop ran meanwhile, it returns
+// nil instead, and startHook stops the component. A Starter abandoned at the
+// deadline is watched: when it succeeds late, the watcher stops it.
 func (a *App) callStarter(ctx, startCtx context.Context, h *hook) error {
 	pending, err := callTracked(startCtx, h.start)
 	if pending == nil {
@@ -462,8 +463,12 @@ func (a *App) callStarter(ctx, startCtx context.Context, h *hook) error {
 			case late := <-pending:
 				if late == nil {
 					a.mu.Lock()
-					h.active = a.state == stateStarting
+					active := a.state == stateStarting
+					h.active = active
 					a.mu.Unlock()
+					if !active {
+						return nil // Stop already skipped h: startHook stops it
+					}
 					return err
 				}
 				return late
