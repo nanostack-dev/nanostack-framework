@@ -3,7 +3,6 @@ package genvalidate
 import (
 	"bytes"
 	"io"
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -27,23 +26,16 @@ func TestMainPassesWithoutDiagnostics(t *testing.T) {
 // replaced to a temporary file and returns its path.
 func editedSpec(t *testing.T, pairs ...string) string {
 	t.Helper()
-	src, err := os.ReadFile(filepath.Join(goldenRoot, "required", "openapi.yaml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	edited := string(src)
-	for i := 0; i+1 < len(pairs); i += 2 {
-		next := strings.Replace(edited, pairs[i], pairs[i+1], 1)
-		if next == edited {
-			t.Fatalf("the golden spec has no %q; update this test", pairs[i])
+	return writeSpec(t, filepath.Join(goldenRoot, "required"), func(src string) string {
+		for i := 0; i+1 < len(pairs); i += 2 {
+			next := strings.Replace(src, pairs[i], pairs[i+1], 1)
+			if next == src {
+				t.Fatalf("the golden spec has no %q; update this test", pairs[i])
+			}
+			src = next
 		}
-		edited = next
-	}
-	spec := filepath.Join(t.TempDir(), "openapi.yaml")
-	if err = os.WriteFile(spec, []byte(edited), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	return spec
+		return src
+	})
 }
 
 // Strict is the default: an unenforced feature fails the run, at the line

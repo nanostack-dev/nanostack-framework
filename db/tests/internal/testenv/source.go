@@ -40,9 +40,6 @@ var images = map[Source]string{
 	MariaDB:    "mariadb:11.4.13",
 }
 
-// Image returns the container image of s, or "" for SQLite.
-func Image(s Source) string { return images[s] }
-
 // IsPostgres reports whether s is a PostgreSQL server (any version).
 func (s Source) IsPostgres() bool { return s == Postgres14 || s == Postgres18 }
 

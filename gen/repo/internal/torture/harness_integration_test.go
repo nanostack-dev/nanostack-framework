@@ -127,24 +127,7 @@ func (w world) remaining(t *testing.T, q interface {
 	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
 }) []string {
 	t.Helper()
-	rows, err := q.QueryContext(context.Background(), "SELECT ("+w.label+")::text FROM "+w.table)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer rows.Close()
-	var out []string
-	for rows.Next() {
-		var l string
-		if err = rows.Scan(&l); err != nil {
-			t.Fatal(err)
-		}
-		out = append(out, l)
-	}
-	if err = rows.Err(); err != nil {
-		t.Fatal(err)
-	}
-	slices.Sort(out)
-	return out
+	return column(t, q, "SELECT ("+w.label+")::text FROM "+w.table)
 }
 
 func (s *spec) matches(r trow, a args, ctxWS string) bool {

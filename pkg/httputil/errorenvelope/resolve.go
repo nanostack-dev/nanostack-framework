@@ -393,12 +393,9 @@ func writeStream(w http.ResponseWriter, status int, message string) bool {
 	}
 	// The payload is JSON-encoded, so a message with quotes or new lines
 	// cannot break the frame.
-	payload, err := json.Marshal(struct {
+	payload, _ := json.Marshal(struct { // a struct of one string always encodes
 		Error string `json:"error"`
 	}{Error: message})
-	if err != nil {
-		payload = []byte(`{"error":"Unexpected error"}`)
-	}
 	_, _ = fmt.Fprintf(w, "event: error\ndata: %s\n\n", payload)
 	if flusher, ok := w.(http.Flusher); ok {
 		flusher.Flush()

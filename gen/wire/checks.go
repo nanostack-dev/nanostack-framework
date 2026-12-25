@@ -5,11 +5,6 @@ import (
 	"go/types"
 )
 
-// implements reports whether a value of type t has iface's methods.
-func (g *graph) implements(t types.Type, iface *types.Interface) bool {
-	return types.Implements(t, iface)
-}
-
 func (g *graph) analyzeLifecycle(n *node) {
 	m := g.m
 	t := n.typ
@@ -21,10 +16,10 @@ func (g *graph) analyzeLifecycle(n *node) {
 		elem := n.p.elem
 		n.life = lifecycle{
 			dynamic: types.IsInterface(elem),
-			start:   g.implements(elem, m.ifaces.starter),
-			stop:    g.implements(elem, m.ifaces.stopper),
-			run:     g.implements(elem, m.ifaces.runner),
-			check:   g.implements(elem, m.ifaces.checker),
+			start:   types.Implements(elem, m.ifaces.starter),
+			stop:    types.Implements(elem, m.ifaces.stopper),
+			run:     types.Implements(elem, m.ifaces.runner),
+			check:   types.Implements(elem, m.ifaces.checker),
 		}
 		return
 	case nodeBind, nodeBuiltin, nodeAmbiguous:
@@ -35,10 +30,10 @@ func (g *graph) analyzeLifecycle(n *node) {
 		return
 	}
 	check := func(iface *types.Interface, method string) bool {
-		if g.implements(t, iface) {
+		if types.Implements(t, iface) {
 			return true
 		}
-		if _, isPtr := t.(*types.Pointer); !isPtr && g.implements(types.NewPointer(t), iface) {
+		if _, isPtr := t.(*types.Pointer); !isPtr && types.Implements(types.NewPointer(t), iface) {
 			g.d.add(m.at(n.p.ref), fmt.Sprintf("return *%s so the App and every consumer share one value",
 				m.typeString(t)), "provider %s returns %s by value, but its %s method has a pointer receiver",
 				funcName(n.p.fn), m.typeString(t), method)

@@ -22,6 +22,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -104,8 +105,8 @@ type contract struct {
 	tenant  postgres.ColumnString
 	idCol   postgres.ColumnString
 	nameCol postgres.ColumnString
-	keys    map[string]keyDef
-	id      keyDef
+	keys    map[string]keyDef[Row]
+	id      keyDef[Row]
 	rows    []Row
 }
 
@@ -163,7 +164,7 @@ func newContract(cfg Config) *contract {
 	for _, column := range all {
 		c.columns = append(c.columns, column)
 	}
-	c.id = keyDef{key: keyset.StringKey(id, func(r Row) string { return r.ID }), cmp: func(a, b Row) int {
+	c.id = keyDef[Row]{key: keyset.StringKey(id, func(r Row) string { return r.ID }), cmp: func(a, b Row) int {
 		return strings.Compare(a.ID, b.ID)
 	}}
 	c.keys = contractKeys(
@@ -308,7 +309,7 @@ func (c *contract) expected(s spec) []Row {
 	}
 	direction := search.SortAscending
 	type step struct {
-		def       keyDef
+		def       keyDef[Row]
 		direction search.SortDirection
 	}
 	var steps []step
@@ -328,7 +329,7 @@ func (c *contract) expected(s spec) []Row {
 	return rows
 }
 
-func compareKey(def keyDef, direction search.SortDirection, a, b Row) int {
+func compareKey[T any](def keyDef[T], direction search.SortDirection, a, b T) int {
 	if def.null != nil {
 		aNull, bNull := def.null(a), def.null(b)
 		nullsAfter := def.nulls == "last" || (def.nulls == "" && direction == search.SortAscending)
@@ -437,13 +438,7 @@ func (c *contract) checkBoundaries(t *testing.T) {
 			micros(time.Date(2038, time.January, 19, 3, 14, 7, 999_999_000, time.UTC)),
 		},
 	}
-	for _, field := range slices.Sorted(func(yield func(string) bool) {
-		for field := range values {
-			if !yield(field) {
-				return
-			}
-		}
-	}) {
+	for _, field := range slices.Sorted(maps.Keys(values)) {
 		for _, raw := range values[field] {
 			s := spec{sorts: []search.Sort[string]{by(field, search.SortAscending)}, limit: 5}
 			order := c.order(t, s)

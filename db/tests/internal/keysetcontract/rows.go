@@ -19,12 +19,12 @@ import (
 )
 
 // keyDef is a key and the Go comparison that the contract expects of it.
-type keyDef struct {
-	key keyset.Key[Row]
+type keyDef[T any] struct {
+	key keyset.Key[T]
 	// cmp compares two non-NULL values.
-	cmp func(a, b Row) int
+	cmp func(a, b T) int
 	// null reports a NULL value. nil for a NOT NULL key.
-	null func(Row) bool
+	null func(T) bool
 	// nulls is "", "first" or "last", as the key asks.
 	nulls string
 }
@@ -49,7 +49,7 @@ func contractKeys(
 	points, pointsP postgres.ColumnInteger,
 	score, ratio postgres.ColumnFloat,
 	created, seen, stamp postgres.ColumnTimestamp,
-) map[string]keyDef {
+) map[string]keyDef[Row] {
 	noteOf := func(r Row) *string { return r.Note }
 	noteCIOf := func(r Row) *string { return r.NoteCI }
 	statusPOf := func(r Row) *string { return r.StatusP }
@@ -64,7 +64,7 @@ func contractKeys(
 	if flavor == SQLite {
 		ratioKey = keyset.FloatKey(ratio, func(r Row) float64 { return float64(r.Ratio) })
 	}
-	return map[string]keyDef{
+	return map[string]keyDef[Row]{
 		"name": {key: keyset.StringKey(name, func(r Row) string { return r.Name }), cmp: strCmp(func(r Row) string {
 			return r.Name
 		})},

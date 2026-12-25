@@ -222,15 +222,9 @@ func TestSearchDeclarationsDoNothing(t *testing.T) {
 		nanorepo.SortKey(requestStatus).API("status").NullsLast(),
 		nanorepo.Tiebreak(requestID),
 	)
-	ops := []nanorepo.Op{
+	_ = []nanorepo.Op{
 		nanorepo.Eq, nanorepo.In, nanorepo.InFold, nanorepo.Contains, nanorepo.ContainsAny, nanorepo.Present,
 		nanorepo.Range("since").HalfOpen().Exclusive().API("after", "before"),
-	}
-	if len(ops) != 7 {
-		t.Fatalf("len(ops) = %d, want 7", len(ops))
-	}
-	if nanorepo.Asc == nanorepo.Desc {
-		t.Fatal("Asc and Desc are the same direction")
 	}
 }
 

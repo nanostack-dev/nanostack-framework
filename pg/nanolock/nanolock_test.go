@@ -30,27 +30,6 @@ func unreachable(t *testing.T, open func(driver, dsn string) (*sql.DB, error)) *
 
 func otelOpen(driver, dsn string) (*sql.DB, error) { return otelsql.Open(driver, dsn) }
 
-func TestNewClientRejectsALeaseShorterThanTwoHeartbeats(t *testing.T) {
-	db := unreachable(t, sql.Open)
-
-	_, err := nanolock.NewClient(t.Context(), nanolock.Config{
-		LeaseDuration: time.Second, HeartbeatFrequency: time.Second,
-	}, db, slog.New(slog.DiscardHandler))
-
-	if !errors.Is(err, pglock.ErrDurationTooSmall) {
-		t.Fatalf("NewClient = %v, want pglock.ErrDurationTooSmall", err)
-	}
-	// pglock closes the pool it was given on this error; NewClient must
-	// refuse before pglock sees the pool, which other modules share.
-	if err = db.PingContext(t.Context()); errors.Is(err, sql.ErrConnDone) || isClosed(err) {
-		t.Fatalf("the shared pool was closed: Ping = %v", err)
-	}
-}
-
-func isClosed(err error) bool {
-	return err != nil && err.Error() == "sql: database is closed"
-}
-
 func TestNewClientAcceptsThePoolOfNanopg(t *testing.T) {
 	// nanopg.NewDB opens the pool with otelsql, whose driver is not
 	// *pq.Driver. pglock.New refuses such a pool.
@@ -114,6 +93,8 @@ func TestNewClientDurations(t *testing.T) {
 			case err != nil || client == nil:
 				t.Fatalf("NewClient(%+v) = (%v, %v), want a client", tc.cfg, client, err)
 			}
+			// pglock closes the pool it was given on ErrDurationTooSmall; NewClient
+			// must refuse before pglock sees the pool, which other modules share.
 			if pingErr := db.PingContext(t.Context()); pingErr != nil && pingErr.Error() == "sql: database is closed" {
 				t.Fatalf("the shared pool was closed: Ping = %v", pingErr)
 			}

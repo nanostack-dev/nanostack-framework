@@ -19,48 +19,11 @@ var update = flag.Bool("update", false, "rewrite golden files under testdata")
 
 const fixture = "testdata/app"
 
-func TestGoldenOutput(t *testing.T) {
-	files, err := Generate(Options{Dir: fixture})
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, f := range files {
-		if *update {
-			if err = os.WriteFile(f.Path, f.Data, 0o644); err != nil {
-				t.Fatal(err)
-			}
-			continue
-		}
-		want, readErr := os.ReadFile(f.Path)
-		if readErr != nil {
-			t.Fatalf("%v; run go -C gen test ./config -update", readErr)
-		}
-		if !bytes.Equal(want, f.Data) {
-			t.Errorf(
-				"%s differs from generator output; run go -C gen test ./config -update and review the diff",
-				f.Path,
-			)
-		}
-	}
-}
+func generateFixture() ([]gen.File, error) { return Generate(Options{Dir: fixture}) }
 
-func TestOutputIsDeterministic(t *testing.T) {
-	first, err := Generate(Options{Dir: fixture})
-	if err != nil {
-		t.Fatal(err)
-	}
-	for range 2 {
-		again, againErr := Generate(Options{Dir: fixture})
-		if againErr != nil {
-			t.Fatal(againErr)
-		}
-		for i := range first {
-			if !bytes.Equal(first[i].Data, again[i].Data) {
-				t.Fatalf("%s changed between runs", first[i].Path)
-			}
-		}
-	}
-}
+func TestGoldenOutput(t *testing.T) { gentest.Golden(t, "config", *update, generateFixture) }
+
+func TestOutputIsDeterministic(t *testing.T) { gentest.Deterministic(t, generateFixture) }
 
 // TestGeneratedCodeCompilesAndBehaves builds the golden package and runs its
 // own tests, which bind real values through the generated Bind.

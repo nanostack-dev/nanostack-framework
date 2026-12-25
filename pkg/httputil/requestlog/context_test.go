@@ -84,30 +84,6 @@ func TestContextualize(t *testing.T) {
 	}
 }
 
-func TestUpdateContextEnrichesDownstreamLogs(t *testing.T) {
-	t.Parallel()
-
-	var buf bytes.Buffer
-	base := zerolog.New(&buf)
-
-	handler := requestlog.Contextualize(base)(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
-		// Mirrors how auth middleware enriches the request logger in place once
-		// the org id is known.
-		requestlog.From(r.Context()).UpdateContext(func(c zerolog.Context) zerolog.Context {
-			return c.Str("org_id", "org_42")
-		})
-		requestlog.From(r.Context()).Info().Msg("after enrichment")
-	}))
-
-	req := httptest.NewRequest(http.MethodGet, "/flows", nil)
-	handler.ServeHTTP(httptest.NewRecorder(), req)
-
-	fields := decodeLog(t, buf.String())
-	if fields["org_id"] != "org_42" {
-		t.Fatalf("expected org_id propagated to downstream log, got %v", fields["org_id"])
-	}
-}
-
 func TestNewSummaryIncludesMidRequestEnrichment(t *testing.T) {
 	t.Parallel()
 

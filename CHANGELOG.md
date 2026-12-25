@@ -2,6 +2,15 @@
 
 One section per module and version, newest first. Each section uses Added, Changed, Deprecated, Removed and Fixed. [RELEASING.md](RELEASING.md) gives the release steps and the upgrade notes.
 
+## Next release: unused packages removed (root and pkg/functional)
+
+Upgrade with [RELEASING.md](RELEASING.md#upgrade-from-v0230-beta10). `db` and `gen` change inside only: their exported names and the code that `gen` writes stay the same.
+
+### Removed
+- `pkg/retry`, `pkg/testkit/ct` and `pkg/testkit/openapi`: no service imports them.
+- `redis/nanocache`: it forwarded to `redis/nanoredis/cache` for one release.
+- `pkg/functional`: `Either` (with `Left` and `Right`) and `Lazy` (with `NewLazy` and `LazyOf`), and their methods. `Result[T]` carries an error; `sync.OnceValue` computes a value once.
+
 ## v0.23.0-beta.10
 
 Root only. Upgrade with [RELEASING.md](RELEASING.md#upgrade-from-v0230-beta9). `db`, `pkg/functional` and `gen` keep `db/v0.23.0-beta.6`, `pkg/functional/v0.23.0-beta.1` and `gen/v0.23.0-beta.11`.

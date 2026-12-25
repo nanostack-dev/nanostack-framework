@@ -77,34 +77,29 @@ func TestBackstop(t *testing.T) {
 	}
 }
 
+// pairs renders m as a flag value: key=value entries, sorted.
+func pairs(m map[string]string) string {
+	out := make([]string, 0, len(m))
+	for k, v := range m {
+		out = append(out, k+"="+v)
+	}
+	slices.Sort(out)
+	return strings.Join(out, ",")
+}
+
 // fixtureScopeFlags are the -scopes and -context-scopes flags that declare
 // the tenant columns of the fixture, repotest.Scopes, repotest.ContextScopes
 // and repotest.ScopeNames.
 func fixtureScopeFlags() []string {
-	ctx := make([]string, 0, len(repotest.ContextScopes))
-	for col, fn := range repotest.ContextScopes {
-		ctx = append(ctx, col+"="+fn)
-	}
-	slices.Sort(ctx)
-	names := make([]string, 0, len(repotest.ScopeNames))
-	for col, name := range repotest.ScopeNames {
-		names = append(names, col+"="+name)
-	}
-	slices.Sort(names)
-	stamps := make([]string, 0, len(repotest.ContextStamps))
-	for col, fn := range repotest.ContextStamps {
-		stamps = append(stamps, col+"="+fn)
-	}
-	slices.Sort(stamps)
 	return []string{
 		"-scopes",
 		strings.Join(repotest.Scopes, ","),
 		"-context-scopes",
-		strings.Join(ctx, ","),
+		pairs(repotest.ContextScopes),
 		"-scope-names",
-		strings.Join(names, ","),
+		pairs(repotest.ScopeNames),
 		"-context-stamps",
-		strings.Join(stamps, ","),
+		pairs(repotest.ContextStamps),
 		"-context-fail-open",
 		"workspace_id",
 		"-database-columns",

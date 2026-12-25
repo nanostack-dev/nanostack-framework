@@ -101,16 +101,6 @@ func TestPaginationJSONIsLowercase(t *testing.T) {
 	}
 }
 
-func TestResultHasMore(t *testing.T) {
-	t.Parallel()
-	if (search.Result[int]{}).HasMore() {
-		t.Fatal("empty NextCursor reported more")
-	}
-	if !(search.Result[int]{NextCursor: "x"}).HasMore() {
-		t.Fatal("NextCursor did not report more")
-	}
-}
-
 func TestLimits(t *testing.T) {
 	t.Parallel()
 	// The values are part of the API contract: a product's OpenAPI maximum

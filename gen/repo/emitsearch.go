@@ -56,7 +56,7 @@ func (e *emitter) columns(b *builder, row string) {
 		parts[i] = e.column(&colRef{table: p.inst.table, alias: p.inst.alias, col: *p.col})
 	}
 	for _, k := range computed {
-		parts = append(parts, keyVar(b, k)+".Projection()")
+		parts = append(parts, k.varName+".Projection()")
 	}
 	head := "\tColumns: " + e.pg("ProjectionList") + "{"
 	if one := head + strings.Join(parts, ", ") + "},"; len(one) <= columnsWidth {

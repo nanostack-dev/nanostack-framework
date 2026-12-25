@@ -1,7 +1,6 @@
 package pglock
 
 import (
-	"context"
 	"database/sql"
 	"fmt"
 	"time"
@@ -30,7 +29,7 @@ type Config struct {
 // NewClient returns the lock client over db. A zero duration takes its
 // default. A negative duration, or a lease shorter than two heartbeats, fails
 // before pglock sees db, which pglock would close on that error.
-func NewClient(lc fx.Lifecycle, log zerolog.Logger, db *sql.DB, cfg Config) (*cpglock.Client, error) {
+func NewClient(_ fx.Lifecycle, log zerolog.Logger, db *sql.DB, cfg Config) (*cpglock.Client, error) {
 	logger := log.With().Str("component", "pglock").Logger()
 	// pglock reads a negative heartbeat as "no heartbeat" and a negative lease
 	// as a timeout that has already passed, so refuse both.
@@ -75,7 +74,6 @@ func NewClient(lc fx.Lifecycle, log zerolog.Logger, db *sql.DB, cfg Config) (*cp
 			logger.Warn().Err(err).Msg("error releasing test lock")
 		}
 	}
-	lc.Append(fx.Hook{OnStop: func(context.Context) error { return nil }})
 	return client, nil
 }
 

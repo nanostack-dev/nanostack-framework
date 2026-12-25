@@ -2,13 +2,11 @@ package genrepo
 
 import (
 	"fmt"
-	"go/format"
 	"go/types"
 	"slices"
 	"strconv"
 	"strings"
 
-	"github.com/nanostack-dev/nanostack-framework/gen"
 	"github.com/nanostack-dev/nanostack-framework/gen/internal/importset"
 )
 
@@ -44,17 +42,7 @@ func (l *loaded) render(d *declarations) ([]byte, error) {
 		e.base(t)
 		e.where(t)
 	}
-	var out strings.Builder
-	out.WriteString(header)
-	out.WriteString("package " + l.pkg.Name + "\n\n")
-	e.imp.Write(&out)
-	out.WriteString(e.b.String())
-	src, err := format.Source([]byte(out.String()))
-	if err != nil {
-		return nil, gen.Errorf("", 0, "report this nanostack gen repo bug with the declaration that caused it",
-			"the generated base does not parse: %v", err)
-	}
-	return src, nil
+	return e.file(l.pkg.Name, "base")
 }
 
 // mapperName renders the mapper of t as the base calls it.

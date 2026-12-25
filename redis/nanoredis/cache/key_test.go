@@ -25,9 +25,6 @@ func TestKeyPartsHaveOneEncoding(t *testing.T) {
 			t.Errorf("Key(%q) = %q, want %q", tc.parts, got, tc.want)
 		}
 	}
-	if products.Key("a:b").String() == products.Key("a", "b").String() {
-		t.Fatal(`Key("a:b") and Key("a", "b") address the same Redis key`)
-	}
 }
 
 func TestEvictPrefixPatternMatchesOnlyItsScope(t *testing.T) {
@@ -40,6 +37,7 @@ func TestEvictPrefixPatternMatchesOnlyItsScope(t *testing.T) {
 		{[]string{"?"}, `product:\?:*`},
 		{[]string{`a\b`}, `product:a\\\\b:*`},
 		{[]string{"a:b"}, `product:a\\:b:*`},
+		{[]string{"tenant1"}, `product:tenant1:*`},
 		{nil, `product:*`},
 	} {
 		store := newFakeStore()

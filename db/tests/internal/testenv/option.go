@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"os/exec"
-	"sort"
 	"strings"
 	"testing"
 )
@@ -21,21 +20,8 @@ func DiffDirs(want, got string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	names := map[string]bool{}
-	for name := range w {
-		names[name] = true
-	}
-	for name := range g {
-		names[name] = true
-	}
-	sorted := make([]string, 0, len(names))
-	for name := range names {
-		sorted = append(sorted, name)
-	}
-	sort.Strings(sorted)
-
 	var report strings.Builder
-	for _, name := range sorted {
+	for _, name := range unionNames(w, g) {
 		wb, inW := w[name]
 		gb, inG := g[name]
 		switch {

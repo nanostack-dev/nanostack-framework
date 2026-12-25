@@ -15,8 +15,6 @@ func TestNotKey(t *testing.T) {
 		want string
 	}{
 		{"plain unique", key([]string{"product_id", "email"}, ""), ""},
-		{"INCLUDE column dropped from the key", key([]string{"product_id", "email"}, ""), ""},
-		{"case-insensitive collation on the index only", key([]string{"product_id", "email"}, ""), ""},
 		{"key column IS NOT NULL", key([]string{"product_id", "external_id"}, "(external_id IS NOT NULL)"), ""},
 		{
 			"two key columns IS NOT NULL",

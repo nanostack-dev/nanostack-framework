@@ -94,22 +94,29 @@ func (g *generator) requiredOnly(sc *oas.Schema, x string, t types.Type, st *typ
 	return b.String()
 }
 
+// onlyMembers checks that no member is unknown, when additionalProperties is
+// false.
+func onlyMembers(sc *oas.Schema, p string) string {
+	if !sc.AdditionalPropertiesFalse {
+		return ""
+	}
+	names := make([]string, 0, len(sc.Properties))
+	for _, prop := range sc.Properties {
+		names = append(names, prop.Name)
+	}
+	// OnlyMembers binary-searches raw names: sort before quoting.
+	sort.Strings(names)
+	for i, n := range names {
+		names[i] = strconv.Quote(n)
+	}
+	return fmt.Sprintf("errs.OnlyMembers(%s%s)\n", p, prefixComma(names))
+}
+
 // additional checks additionalProperties: false rejects unknown members, a
 // schema checks every value of the AdditionalProperties map.
 func (g *generator) additional(sc *oas.Schema, x string, t types.Type, st *types.Struct, p string, c ctx) string {
 	var b strings.Builder
-	if sc.AdditionalPropertiesFalse {
-		names := make([]string, 0, len(sc.Properties))
-		for _, prop := range sc.Properties {
-			names = append(names, prop.Name)
-		}
-		// OnlyMembers binary-searches raw names: sort before quoting.
-		sort.Strings(names)
-		for i, n := range names {
-			names[i] = strconv.Quote(n)
-		}
-		fmt.Fprintf(&b, "errs.OnlyMembers(%s%s)\n", p, prefixComma(names))
-	}
+	b.WriteString(onlyMembers(sc, p))
 	if sc.AdditionalProperties == nil {
 		return b.String()
 	}
@@ -343,18 +350,7 @@ func (g *generator) mapObject(sc *oas.Schema, x string, mt *types.Map, p string,
 		}
 	}
 	var walk strings.Builder
-	if sc.AdditionalPropertiesFalse {
-		names := make([]string, 0, len(sc.Properties))
-		for _, prop := range sc.Properties {
-			names = append(names, prop.Name)
-		}
-		// OnlyMembers binary-searches raw names: sort before quoting.
-		sort.Strings(names)
-		for i, n := range names {
-			names[i] = strconv.Quote(n)
-		}
-		fmt.Fprintf(&walk, "errs.OnlyMembers(%s%s)\n", p, prefixComma(names))
-	}
+	walk.WriteString(onlyMembers(sc, p))
 	if sc.AdditionalProperties != nil {
 		if len(sc.Properties) > 0 {
 			g.diag(sc.Loc, "additionalProperties next to properties on a Go map is not enforced")

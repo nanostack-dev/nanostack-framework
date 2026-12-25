@@ -192,6 +192,13 @@ go tool nanostack gen
 
 - A consumer goes back to the last good version with `go get <module>@<version>`, then `go mod tidy`.
 
+## Upgrade from v0.23.0-beta.10
+
+The next root and `pkg/functional` releases remove packages and types that no service imports ([CHANGELOG.md](CHANGELOG.md)).
+
+1. Replace the import `redis/nanocache` with `redis/nanoredis/cache` and `nanocache.` with `cache.`, then run `go tool nanostack gen`, which rewrites `wire.gen.go`. `grep -rln 'redis/nanocache' --include='*.go' .` finds the files.
+2. `pkg/retry`, `pkg/testkit/ct`, `pkg/testkit/openapi`, `functional.Either` and `functional.Lazy` have no replacement in the framework. A module that still uses one keeps its own copy.
+
 ## Upgrade from v0.23.0-beta.9
 
 Root `v0.23.0-beta.10` makes `pg/nanomigrate` rerun a migration that Postgres aborted as a deadlock victim ([CHANGELOG.md](CHANGELOG.md#v0230-beta10)). `db`, `pkg/functional` and `gen` keep `db/v0.23.0-beta.6`, `pkg/functional/v0.23.0-beta.1` and `gen/v0.23.0-beta.11`.

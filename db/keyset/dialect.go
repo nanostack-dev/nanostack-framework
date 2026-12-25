@@ -67,25 +67,26 @@ func resolveSource(source Source) (pageSource, error) {
 	}
 }
 
-type postgresSource struct{ table postgres.ReadableTable }
-
-func (postgresSource) dialect() dialect { return dialectPostgres }
-
-func (s postgresSource) count(where ijet.BoolExpression) ijet.Statement {
-	stmt := s.table.SELECT(postgres.COUNT(postgres.STAR))
-	if where != nil {
-		stmt = stmt.WHERE(where)
-	}
-	return stmt
+// selectStatement is what the SELECT statements of the three dialects have in common.
+type selectStatement[S any] interface {
+	ijet.Statement
+	WHERE(ijet.BoolExpression) S
+	ORDER_BY(...ijet.OrderByClause) S
+	LIMIT(int64) S
+	OFFSET(int64) S
 }
 
-func (s postgresSource) rows(
-	columns []ijet.Projection, where ijet.BoolExpression, orderBy []ijet.OrderByClause, limit, offset int64,
-) ijet.Statement {
-	stmt := s.table.SELECT(columns[0], columns[1:]...)
-	if where != nil {
-		stmt = stmt.WHERE(where)
+func filtered[S selectStatement[S]](stmt S, where ijet.BoolExpression) S {
+	if where == nil {
+		return stmt
 	}
+	return stmt.WHERE(where)
+}
+
+func paged[S selectStatement[S]](
+	stmt S, where ijet.BoolExpression, orderBy []ijet.OrderByClause, limit, offset int64,
+) S {
+	stmt = filtered(stmt, where)
 	if len(orderBy) > 0 {
 		stmt = stmt.ORDER_BY(orderBy...)
 	}
@@ -94,6 +95,20 @@ func (s postgresSource) rows(
 		stmt = stmt.OFFSET(offset)
 	}
 	return stmt
+}
+
+type postgresSource struct{ table postgres.ReadableTable }
+
+func (postgresSource) dialect() dialect { return dialectPostgres }
+
+func (s postgresSource) count(where ijet.BoolExpression) ijet.Statement {
+	return filtered(s.table.SELECT(postgres.COUNT(postgres.STAR)), where)
+}
+
+func (s postgresSource) rows(
+	columns []ijet.Projection, where ijet.BoolExpression, orderBy []ijet.OrderByClause, limit, offset int64,
+) ijet.Statement {
+	return paged(s.table.SELECT(columns[0], columns[1:]...), where, orderBy, limit, offset)
 }
 
 type mysqlSource struct{ table mysql.ReadableTable }
@@ -101,28 +116,13 @@ type mysqlSource struct{ table mysql.ReadableTable }
 func (mysqlSource) dialect() dialect { return dialectMySQL }
 
 func (s mysqlSource) count(where ijet.BoolExpression) ijet.Statement {
-	stmt := s.table.SELECT(mysql.COUNT(mysql.STAR))
-	if where != nil {
-		stmt = stmt.WHERE(where)
-	}
-	return stmt
+	return filtered(s.table.SELECT(mysql.COUNT(mysql.STAR)), where)
 }
 
 func (s mysqlSource) rows(
 	columns []ijet.Projection, where ijet.BoolExpression, orderBy []ijet.OrderByClause, limit, offset int64,
 ) ijet.Statement {
-	stmt := s.table.SELECT(columns[0], columns[1:]...)
-	if where != nil {
-		stmt = stmt.WHERE(where)
-	}
-	if len(orderBy) > 0 {
-		stmt = stmt.ORDER_BY(orderBy...)
-	}
-	stmt = stmt.LIMIT(limit)
-	if offset >= 0 {
-		stmt = stmt.OFFSET(offset)
-	}
-	return stmt
+	return paged(s.table.SELECT(columns[0], columns[1:]...), where, orderBy, limit, offset)
 }
 
 type sqliteSource struct{ table sqlite.ReadableTable }
@@ -130,26 +130,11 @@ type sqliteSource struct{ table sqlite.ReadableTable }
 func (sqliteSource) dialect() dialect { return dialectSQLite }
 
 func (s sqliteSource) count(where ijet.BoolExpression) ijet.Statement {
-	stmt := s.table.SELECT(sqlite.COUNT(sqlite.STAR))
-	if where != nil {
-		stmt = stmt.WHERE(where)
-	}
-	return stmt
+	return filtered(s.table.SELECT(sqlite.COUNT(sqlite.STAR)), where)
 }
 
 func (s sqliteSource) rows(
 	columns []ijet.Projection, where ijet.BoolExpression, orderBy []ijet.OrderByClause, limit, offset int64,
 ) ijet.Statement {
-	stmt := s.table.SELECT(columns[0], columns[1:]...)
-	if where != nil {
-		stmt = stmt.WHERE(where)
-	}
-	if len(orderBy) > 0 {
-		stmt = stmt.ORDER_BY(orderBy...)
-	}
-	stmt = stmt.LIMIT(limit)
-	if offset >= 0 {
-		stmt = stmt.OFFSET(offset)
-	}
-	return stmt
+	return paged(s.table.SELECT(columns[0], columns[1:]...), where, orderBy, limit, offset)
 }

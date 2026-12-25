@@ -2,10 +2,10 @@ package testenv
 
 import (
 	"fmt"
-	"io"
+	"maps"
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 	"sync"
 
 	"github.com/nanostack-dev/nanostack-framework/db/generator/metadata"
@@ -63,7 +63,7 @@ func ModelDirs(s Source) []string {
 		}
 	default:
 		dirs = []string{"sqlite/sakila", "sqlite/chinook", "sqlite/test_sample"}
-		for _, dir := range sortedKeys(optionSQLiteFiles) {
+		for _, dir := range slices.Sorted(maps.Keys(optionSQLiteFiles)) {
 			dirs = append(dirs, filepath.Join(OptionDir, dir))
 		}
 	}
@@ -79,15 +79,6 @@ func OptionTemplate(dialect jet.Dialect) template.Template {
 			return template.DefaultSchemaWith(template.NullableOption)(schema).
 				UseSQLBuilder(template.DefaultSQLBuilder().ShouldSkip(true))
 		})
-}
-
-func sortedKeys(m map[string]string) []string {
-	keys := make([]string, 0, len(m))
-	for k := range m {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	return keys
 }
 
 // SQLiteFiles maps each generated SQLite directory to its database file in the test data.
@@ -177,28 +168,10 @@ func quietStdout(f func() error) error {
 	stdoutMu.Lock()
 	defer stdoutMu.Unlock()
 
-	r, w, err := os.Pipe()
+	var err error
+	out := captureStdout(func() { err = f() })
 	if err != nil {
-		return f()
+		_, _ = os.Stderr.WriteString(out)
 	}
-	saved := os.Stdout
-	os.Stdout = w
-
-	captured := make(chan []byte)
-	go func() {
-		out, _ := io.ReadAll(r)
-		captured <- out
-	}()
-
-	ferr := f()
-
-	os.Stdout = saved
-	_ = w.Close()
-	out := <-captured
-	_ = r.Close()
-
-	if ferr != nil {
-		_, _ = os.Stderr.Write(out)
-	}
-	return ferr
+	return err
 }

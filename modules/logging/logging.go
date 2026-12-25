@@ -1,6 +1,7 @@
 package logging
 
 import (
+	"io"
 	"os"
 	"strings"
 	"time"
@@ -51,26 +52,17 @@ func NewZerologLogger(config Config) zerolog.Logger {
 	// the log collector — emit JSON so structured fields (message, level,
 	// caller, ...) survive parsing. ConsoleWriter would otherwise wrap each
 	// line in ANSI escapes that the collector cannot parse.
-	useConsole := !production && isTerminal(os.Stdout)
-	if !useConsole {
-		logger := zerolog.New(os.Stdout).Level(config.Level).With().Timestamp().Caller().Logger()
-		logger.Info().
-			Str("environment", config.Environment).
-			Str("level", logger.GetLevel().String()).
-			Str("format", "json").
-			Msg("zerolog logger created")
-		return logger
+	var output io.Writer = os.Stdout
+	format := "json"
+	if !production && isTerminal(os.Stdout) {
+		output = zerolog.ConsoleWriter{Out: os.Stdout, TimeFormat: time.RFC3339}
+		format = "console"
 	}
-	logger := zerolog.New(zerolog.ConsoleWriter{Out: os.Stdout, TimeFormat: time.RFC3339}).
-		Level(config.Level).
-		With().
-		Timestamp().
-		Caller().
-		Logger()
+	logger := zerolog.New(output).Level(config.Level).With().Timestamp().Caller().Logger()
 	logger.Info().
 		Str("environment", config.Environment).
 		Str("level", logger.GetLevel().String()).
-		Str("format", "console").
+		Str("format", format).
 		Msg("zerolog logger created")
 	return logger
 }

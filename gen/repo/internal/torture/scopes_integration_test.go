@@ -22,7 +22,7 @@ func seedUsers(t *testing.T, db execer) world {
 		for k := 1; k <= 4; k++ {
 			r := trow{
 				label: fmt.Sprintf("o%du%d", o, k), org: o, name: "same", nameKey: fmt.Sprintf("k%d", (k-1)%2+1),
-				handle: "h1", email: fmt.Sprintf("e%d@x", k), external: fmt.Sprintf("x%d", k), flag: k == 1,
+				handle: fmt.Sprintf("h%d", k), email: fmt.Sprintf("e%d@x", k), external: fmt.Sprintf("x%d", k), flag: k == 1,
 				deleted: k == 4,
 			}
 			if k > 2 {
@@ -30,11 +30,6 @@ func seedUsers(t *testing.T, db execer) world {
 			}
 			if k == 4 {
 				r.handle = "h1" // shares the handle of u1, which is live: the partial index allows it
-			} else {
-				r.handle = fmt.Sprintf("h%d", k)
-			}
-			if k == 1 {
-				r.handle = "h1"
 			}
 			var ext, deleted any
 			if !r.externalNull {

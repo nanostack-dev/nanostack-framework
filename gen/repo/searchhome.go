@@ -8,6 +8,7 @@ import (
 	"go/token"
 	"go/types"
 	"io/fs"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
@@ -51,11 +52,7 @@ func (l *loaded) apiHome(s *searchDecl, body *types.Named) (*apiHome, error) {
 		return nil, nil
 	}
 	homes := l.handlerDirs(root, ops)
-	keys := make([]string, 0, len(homes))
-	for dir := range homes {
-		keys = append(keys, dir)
-	}
-	slices.Sort(keys)
+	keys := slices.Sorted(maps.Keys(homes))
 	switch {
 	case len(keys) == 0:
 		return nil, nil

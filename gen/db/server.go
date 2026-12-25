@@ -1,6 +1,7 @@
 package gendb
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"database/sql"
@@ -44,7 +45,7 @@ type Server struct {
 // NewServer returns a Server for databaseURL, or, when it is empty, for a
 // container of image. It starts nothing.
 func NewServer(databaseURL, image string) *Server {
-	return &Server{url: databaseURL, image: orDefault(image, DefaultImage), run: startContainer}
+	return &Server{url: databaseURL, image: cmp.Or(image, DefaultImage), run: startContainer}
 }
 
 // Open returns an empty database and the function that drops it. It starts

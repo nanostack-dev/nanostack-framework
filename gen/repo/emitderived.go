@@ -2,7 +2,6 @@ package genrepo
 
 import (
 	"go/format"
-	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -286,15 +285,7 @@ func (e *emitter) presentGuard(m *derivedMethod, t *tableBase) string {
 // ctxCall renders the condition of a context scope named by its short name:
 // the function that Postgres.ContextScopes registers, on the column.
 func (e *emitter) ctxCall(c *ctxScope, via string) string {
-	pkg, ident := c.fn, c.fn
-	if dot := strings.LastIndex(c.fn, "."); dot >= 0 {
-		pkg, ident = c.fn[:dot], c.fn[dot+1:]
-	}
-	fn := ident
-	if pkg != e.self {
-		fn = e.ref(pkg, path.Base(pkg), ident)
-	}
-	return fn + "(ctx, " + via + "t." + c.field + ")"
+	return e.funcRef(c.fn) + "(ctx, " + via + "t." + c.field + ")"
 }
 
 // bindingAtLine returns the binding of a derived file whose code holds

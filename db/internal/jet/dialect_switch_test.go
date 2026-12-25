@@ -152,19 +152,6 @@ func TestDialectSwitchEveryTypedForm(t *testing.T) {
 		"String": jet.StringDialectSwitch(
 			func(d jet.Dialect) jet.StringExpression { return jet.StringExp(raw(d)) },
 		),
-		"Date":  jet.DateDialectSwitch(func(d jet.Dialect) jet.DateExpression { return jet.DateExp(raw(d)) }),
-		"Time":  jet.TimeDialectSwitch(func(d jet.Dialect) jet.TimeExpression { return jet.TimeExp(raw(d)) }),
-		"Timez": jet.TimezDialectSwitch(func(d jet.Dialect) jet.TimezExpression { return jet.TimezExp(raw(d)) }),
-		"Timestamp": jet.TimestampDialectSwitch(
-			func(d jet.Dialect) jet.TimestampExpression { return jet.TimestampExp(raw(d)) },
-		),
-		"Timestampz": jet.TimestampzDialectSwitch(
-			func(d jet.Dialect) jet.TimestampzExpression { return jet.TimestampzExp(raw(d)) },
-		),
-		"Interval": jet.IntervalDialectSwitch(
-			func(d jet.Dialect) jet.IntervalExpression { return jet.IntervalExp(raw(d)) },
-		),
-		"Blob": jet.BlobDialectSwitch(func(d jet.Dialect) jet.BlobExpression { return jet.BlobExp(raw(d)) }),
 	}
 
 	for form, expr := range forms {

@@ -42,9 +42,6 @@ func (s PrefixedSpec) Generate() (string, error) {
 	if s.RandomLength <= 0 {
 		return "", fmt.Errorf("random length must be positive")
 	}
-	if s.Alphabet == "" {
-		return "", fmt.Errorf("alphabet is required")
-	}
 
 	bytes := make([]byte, s.RandomLength)
 	for i := range bytes {

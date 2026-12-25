@@ -1,6 +1,5 @@
 // This file is Nanostack-only (not in go-jet): the db/keyset pager against
-// PostgreSQL. It is the copy of pkg/db/transactor/keyset_integration_test.go
-// that calls db/keyset directly. See db/UPSTREAM.md.
+// PostgreSQL. See db/UPSTREAM.md.
 
 package postgres
 

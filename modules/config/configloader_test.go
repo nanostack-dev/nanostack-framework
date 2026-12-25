@@ -45,9 +45,6 @@ app:
 	require.NoError(t, err)
 	assert.Equal(t, "my-super-secret-password", appConfig.Database.Password)
 	assert.Equal(t, "default-key", appConfig.SecretKey)
-
-	// Clean up environment variables
-	os.Unsetenv("DB_PASSWORD_FILE")
 }
 
 func TestConfigLoaderFileFallbackErrors(t *testing.T) {
@@ -76,8 +73,4 @@ app:
 	err = loader2.Init(configPath, tempDir)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "failed to read secret file for DB_PASSWORD_FILE")
-
-	// Clean up environment variables
-	os.Unsetenv("DB_PASSWORD_FILE")
-	os.Unsetenv("SECRET_KEY")
 }

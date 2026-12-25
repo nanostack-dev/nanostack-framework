@@ -39,9 +39,6 @@ type plainWalker struct {
 
 // ext removes the hints from one extension map.
 func (plainWalker) ext(m map[string]any) {
-	if m == nil {
-		return
-	}
 	if t, ok := m[extGoType]; ok {
 		s, isString := t.(string)
 		if !isString || s != "string" {

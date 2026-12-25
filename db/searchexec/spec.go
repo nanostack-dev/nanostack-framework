@@ -22,7 +22,6 @@ type Spec[T any, S ~string, P comparable] struct {
 	columns    jet.Projection
 	scope      []ScopeCol[P]
 	context    []ContextScope
-	unscoped   []string
 	conditions []jet.BoolExpression
 	keys       map[S]keyset.Key[T]
 	tiebreak   []keyset.Key[T]
@@ -120,7 +119,6 @@ func DefineSpec[T any, S ~string, P comparable](d SpecDef[T, S, P]) *Spec[T, S, 
 		columns:    d.Columns,
 		scope:      slices.Clone(d.Scope),
 		context:    slices.Clone(d.Context),
-		unscoped:   slices.Clone(d.Unscoped),
 		conditions: slices.Clone(d.Conditions),
 		keys:       maps.Clone(d.Keys),
 		tiebreak:   slices.Clone(d.Tiebreak),

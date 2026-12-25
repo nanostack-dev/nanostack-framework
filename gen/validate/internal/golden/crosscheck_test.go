@@ -19,6 +19,7 @@ import (
 	"net/mail"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -140,7 +141,7 @@ func TestGeneratedValidatorsMatchSpec(t *testing.T) {
 			if rec.Code != c.status {
 				t.Fatalf("status = %d, want %d\n%s", rec.Code, c.status, rec.Body.String())
 			}
-			if got := violations(t, rec); !equal(got, c.errs) {
+			if got := violations(t, rec); !slices.Equal(got, c.errs) {
 				t.Errorf("violations = %q\nwant         %q", got, c.errs)
 			}
 
@@ -195,34 +196,17 @@ func violations(t *testing.T, rec *httptest.ResponseRecorder) []string {
 	return out
 }
 
-func equal(a, b []string) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for i := range a {
-		if a[i] != b[i] {
-			return false
-		}
-	}
-	return true
-}
-
-type kinSpec struct {
-	doc    *openapi3.T
-	router routers.Router
-}
-
 var (
-	kinOnce  sync.Once
-	kinSpecs = map[string]*kinSpec{}
-	kinMu    sync.Mutex
+	kinOnce    sync.Once
+	kinRouters = map[string]routers.Router{}
+	kinMu      sync.Mutex
 )
 
 func kinValidate(t *testing.T, pkg string, r *http.Request) error {
 	t.Helper()
 	kinOnce.Do(defineKinFormats)
 	kinMu.Lock()
-	ks, ok := kinSpecs[pkg]
+	router, ok := kinRouters[pkg]
 	if !ok {
 		doc, err := openapi3.NewLoader().LoadFromFile(pkg + "/openapi.yaml")
 		if err != nil {
@@ -230,16 +214,15 @@ func kinValidate(t *testing.T, pkg string, r *http.Request) error {
 			t.Fatalf("kin load: %v", err)
 		}
 		doc.Servers = nil
-		router, err := gorillamux.NewRouter(doc)
+		router, err = gorillamux.NewRouter(doc)
 		if err != nil {
 			kinMu.Unlock()
 			t.Fatalf("kin router: %v", err)
 		}
-		ks = &kinSpec{doc: doc, router: router}
-		kinSpecs[pkg] = ks
+		kinRouters[pkg] = router
 	}
 	kinMu.Unlock()
-	route, pathParams, err := ks.router.FindRoute(r)
+	route, pathParams, err := router.FindRoute(r)
 	if err != nil {
 		t.Fatalf("kin route: %v", err)
 	}

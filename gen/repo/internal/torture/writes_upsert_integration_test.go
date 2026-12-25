@@ -103,7 +103,7 @@ func TestWriteUpsertOnAKeyWithoutTheTenant(t *testing.T) {
 			t.Errorf("%s: %v, want sql.ErrNoRows", at.name, err)
 		}
 	}
-	wantOnlyText(t, "an upsert through the key of another scope", before, snapshot(t, db, "wshelf"))
+	wantOnly(t, "an upsert through the key of another scope", before, snapshot(t, db, "wshelf"))
 	// The owner updates its row; the id of the value never replaces the stored id.
 	if err := repo.UpsertByOrgAndProductAndWorkspaceAndSlug(
 		wctx("w1"),
@@ -132,14 +132,6 @@ func TestWriteUpsertOnAKeyWithoutTheTenant(t *testing.T) {
 		sql.ErrNoRows,
 	) {
 		t.Errorf("update of A's row by B: %v, want sql.ErrNoRows", err)
-	}
-}
-
-// wantOnlyText fails when two snapshots differ.
-func wantOnlyText(t *testing.T, what string, before, after map[string]string) {
-	t.Helper()
-	if d := diffRows(before, after); len(d) > 0 {
-		t.Errorf("%s changed the rows %v", what, d)
 	}
 }
 

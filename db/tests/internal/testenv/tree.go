@@ -5,9 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 
 	"github.com/google/go-cmp/cmp"
@@ -30,20 +31,7 @@ func DiffModels(s Source, wantRoot, gotRoot string, maxDiffs int) (string, error
 			return "", err
 		}
 
-		names := map[string]bool{}
-		for name := range want {
-			names[name] = true
-		}
-		for name := range got {
-			names[name] = true
-		}
-		sorted := make([]string, 0, len(names))
-		for name := range names {
-			sorted = append(sorted, name)
-		}
-		sort.Strings(sorted)
-
-		for _, name := range sorted {
+		for _, name := range unionNames(want, got) {
 			path := filepath.Join(GenTestDataDir, dir, name)
 			w, inWant := want[name]
 			g, inGot := got[name]
@@ -62,6 +50,13 @@ func DiffModels(s Source, wantRoot, gotRoot string, maxDiffs int) (string, error
 		}
 	}
 	return report.String(), nil
+}
+
+// unionNames returns the file names of both trees, sorted.
+func unionNames(a, b map[string][]byte) []string {
+	names := maps.Clone(a)
+	maps.Copy(names, b)
+	return slices.Sorted(maps.Keys(names))
 }
 
 // readTree reads every file under dir, keyed by slash-separated relative path.

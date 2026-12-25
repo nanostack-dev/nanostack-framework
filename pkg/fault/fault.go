@@ -56,55 +56,46 @@ var (
 	ErrTooManyRequests = NewWithStatus(CodeTooManyRequests, "Too many requests", http.StatusTooManyRequests)
 )
 
-// newStatus builds a fresh single-detail Error. Every call allocates so
-// package sentinels stay independent of constructed errors.
-func newStatus(code, message string, status int) *Error {
-	return &Error{
-		Details: []Detail{{Code: code, Message: message}},
-		Status:  status,
-	}
-}
-
 // BadRequest builds a 400 API error.
 func BadRequest(code, message string) *Error {
-	return newStatus(code, message, http.StatusBadRequest)
+	return NewWithStatus(code, message, http.StatusBadRequest)
 }
 
 // Unauthorized builds a 401 API error.
 func Unauthorized(code, message string) *Error {
-	return newStatus(code, message, http.StatusUnauthorized)
+	return NewWithStatus(code, message, http.StatusUnauthorized)
 }
 
 // Forbidden builds a 403 API error.
 func Forbidden(code, message string) *Error {
-	return newStatus(code, message, http.StatusForbidden)
+	return NewWithStatus(code, message, http.StatusForbidden)
 }
 
 // NotFound builds a 404 API error.
 func NotFound(code, message string) *Error {
-	return newStatus(code, message, http.StatusNotFound)
+	return NewWithStatus(code, message, http.StatusNotFound)
 }
 
 // Conflict builds a 409 API error.
 func Conflict(code, message string) *Error {
-	return newStatus(code, message, http.StatusConflict)
+	return NewWithStatus(code, message, http.StatusConflict)
 }
 
 // Unprocessable builds a 422 API error.
 func Unprocessable(code, message string) *Error {
-	return newStatus(code, message, http.StatusUnprocessableEntity)
+	return NewWithStatus(code, message, http.StatusUnprocessableEntity)
 }
 
 // TooManyRequests builds a 429 API error.
 func TooManyRequests(code, message string) *Error {
-	return newStatus(code, message, http.StatusTooManyRequests)
+	return NewWithStatus(code, message, http.StatusTooManyRequests)
 }
 
 // Internal builds a 500 API error. Prefer returning a bare error for truly
 // unexpected failures so the boundary handler logs them; use Internal only when
 // 500 is a modelled, intentional response.
 func Internal(code, message string) *Error {
-	return newStatus(code, message, http.StatusInternalServerError)
+	return NewWithStatus(code, message, http.StatusInternalServerError)
 }
 
 // Invalid starts an empty 422 validation error. Attach field-level details with
@@ -119,7 +110,10 @@ func Invalid() *Error {
 
 // NewWithStatus creates an Error with a single detail and explicit HTTP status.
 func NewWithStatus(code, message string, status int) *Error {
-	return newStatus(code, message, status)
+	return &Error{
+		Details: []Detail{{Code: code, Message: message}},
+		Status:  status,
+	}
 }
 
 // NewWithDetails creates an Error with explicit details and HTTP status.
@@ -163,17 +157,17 @@ func (e *Error) clone() *Error {
 	return &cp
 }
 
-// ensurePrimary guarantees there is at least one detail to decorate.
-func (e *Error) ensurePrimary() {
+// ensureDetail guarantees there is at least one detail to decorate.
+func (e *Error) ensureDetail() {
 	if len(e.Details) == 0 {
 		e.Details = []Detail{{}}
 	}
 }
 
-// Meta returns a copy with key/value added to the primary detail's metadata.
+// Meta returns a copy with key/value added to the last detail's metadata.
 func (e *Error) Meta(key string, value any) *Error {
 	c := e.clone()
-	c.ensurePrimary()
+	c.ensureDetail()
 	last := len(c.Details) - 1
 	meta := make(map[string]any, len(c.Details[last].Metadata)+1)
 	maps.Copy(meta, c.Details[last].Metadata)
@@ -182,11 +176,11 @@ func (e *Error) Meta(key string, value any) *Error {
 	return c
 }
 
-// Metadata returns a copy with the given map merged into the primary detail's
+// Metadata returns a copy with the given map merged into the last detail's
 // metadata.
 func (e *Error) Metadata(metadata map[string]any) *Error {
 	c := e.clone()
-	c.ensurePrimary()
+	c.ensureDetail()
 	last := len(c.Details) - 1
 	meta := make(map[string]any, len(c.Details[last].Metadata)+len(metadata))
 	maps.Copy(meta, c.Details[last].Metadata)
@@ -195,10 +189,10 @@ func (e *Error) Metadata(metadata map[string]any) *Error {
 	return c
 }
 
-// Msgf returns a copy whose primary detail message is formatted.
+// Msgf returns a copy whose last detail has the formatted message.
 func (e *Error) Msgf(format string, args ...any) *Error {
 	c := e.clone()
-	c.ensurePrimary()
+	c.ensureDetail()
 	c.Details[len(c.Details)-1].Message = fmt.Sprintf(format, args...)
 	return c
 }

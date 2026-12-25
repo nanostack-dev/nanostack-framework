@@ -57,7 +57,7 @@ func writeSum(t *testing.T, dir string, p project.Postgres) {
 		if readErr != nil {
 			continue // a test removed it after the sum
 		}
-		s.outputs = append(s.outputs, line{kind: "output", path: rel, hash: digest(data)})
+		s.outputs = append(s.outputs, line{path: rel, hash: digest(data)})
 	}
 	write(t, dir, "internal/db/gen/app/"+SumFile, string(s.bytes()))
 }
@@ -311,10 +311,9 @@ func TestSumRoundTrip(t *testing.T) {
 	}
 }
 
-// Run deletes a nanostack gen db file that the run did not produce, such as the
-// file of a dropped table; -check reports it. A file without the header,
-// written by hand, stays.
-func TestRunDeletesOrphans(t *testing.T) {
+// An orphan is a nanostack gen db file that the run did not produce, such as the
+// file of a dropped table. A file without the header, written by hand, is none.
+func TestOrphansOf(t *testing.T) {
 	t.Parallel()
 	dir, p := cachedModule(t)
 	l, _ := newLayout(dir, p)
@@ -348,7 +347,7 @@ func TestInputChange(t *testing.T) {
 	in := func(kv ...string) []line {
 		var out []line
 		for i := 0; i < len(kv); i += 2 {
-			out = append(out, line{kind: "input", key: kv[i], value: kv[i+1]})
+			out = append(out, line{key: kv[i], value: kv[i+1]})
 		}
 		return out
 	}

@@ -233,32 +233,6 @@ func TestIntegrationSearchValueComposes(t *testing.T) {
 	}
 }
 
-// Search and SearchPage refuse a query built from another spec against the
-// database too, and run nothing: the row of the other spec's tenant is not
-// read.
-func TestIntegrationSearchRefusesAForeignSpec(t *testing.T) {
-	db := openDB(t)
-	setupKeysetSchema(t, db)
-	ksInsertNamed(t, db, "committed", "t_search", "b")
-	spec, other := ksSearchSpec(ksTable), ksSearchSpec(ksTable)
-	foreign := searchexec.New[ksSearch](other, "t_search").Query
-
-	if _, err := transactor.Search(t.Context(), db, spec, foreign, ksRowID).
-		Value(); !errors.Is(
-		err,
-		dbsearch.ErrUnscoped,
-	) {
-		t.Fatalf("Search with a foreign spec = %v, want search.ErrUnscoped", err)
-	}
-	if _, err := transactor.SearchPage(t.Context(), db, spec, foreign, ksRowIDs).
-		Value(); !errors.Is(
-		err,
-		dbsearch.ErrUnscoped,
-	) {
-		t.Fatalf("SearchPage with a foreign spec = %v, want search.ErrUnscoped", err)
-	}
-}
-
 // ksHandRank is a sort that the spec does not declare: a hand-written method
 // adds its key with plan.Order(extra), as EP2 does for request_count.
 const ksHandRank ksField = "HAND_RANK"

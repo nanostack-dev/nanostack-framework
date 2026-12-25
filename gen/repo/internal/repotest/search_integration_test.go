@@ -86,14 +86,14 @@ func TestSearchWalksEverySort(t *testing.T) {
 			if test.order == "weight" {
 				nulls = " NULLS LAST"
 			}
-			want := orderedIDs(t, f, test.order+" "+string(dir)+nulls+", id "+string(dir))
+			want := orderedJoinIDs(t, f, "", test.order+" "+string(dir)+nulls+", id "+string(dir))
 			got := walk(t, f, NewItemSearch(f.tenant).SortBy(test.sort, dir))
 			if !slices.Equal(got, want) {
 				t.Errorf("%s %s: walk %v, want %v", test.sort, dir, got, want)
 			}
 		}
 	}
-	if got, want := walk(t, f, NewItemSearch(f.tenant)), orderedIDs(t, f, "created_at DESC, id DESC"); !slices.Equal(
+	if got, want := walk(t, f, NewItemSearch(f.tenant)), orderedJoinIDs(t, f, "", "created_at DESC, id DESC"); !slices.Equal(
 		got, want) {
 		t.Errorf("default sort: walk %v, want %v", got, want)
 	}
@@ -102,39 +102,26 @@ func TestSearchWalksEverySort(t *testing.T) {
 // walk reads every page of q, one row per page.
 func walk(t *testing.T, f *fixture, q ItemSearch) []string {
 	t.Helper()
+	return walkPages(t, func(cursor string) ([]string, string) {
+		res := run(t, f.db, q.Limit(1).After(cursor))
+		return ids(res.Items), res.NextCursor
+	})
+}
+
+// walkPages returns the IDs of every page, from the first (an empty cursor)
+// to the one with no next cursor.
+func walkPages(t *testing.T, page func(cursor string) (ids []string, next string)) []string {
+	t.Helper()
 	var out []string
-	q = q.Limit(1)
+	cursor := ""
 	for range 10 {
-		res := run(t, f.db, q)
-		out = append(out, ids(res.Items)...)
-		if res.NextCursor == "" {
+		ids, next := page(cursor)
+		out = append(out, ids...)
+		if next == "" {
 			return out
 		}
-		q = q.After(res.NextCursor)
+		cursor = next
 	}
 	t.Fatalf("the walk does not end: %v", out)
 	return nil
-}
-
-// orderedIDs returns the IDs of the tenant's items in the order of orderBy.
-func orderedIDs(t *testing.T, f *fixture, orderBy string) []string {
-	t.Helper()
-	rows, err := f.db.QueryContext(context.Background(), //nolint:gosec // orderBy is a constant of the test
-		"SELECT id FROM items WHERE tenant_id = $1 ORDER BY "+orderBy, f.tenant)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = rows.Close() }()
-	var out []string
-	for rows.Next() {
-		var id string
-		if err = rows.Scan(&id); err != nil {
-			t.Fatal(err)
-		}
-		out = append(out, id)
-	}
-	if err = rows.Err(); err != nil {
-		t.Fatal(err)
-	}
-	return out
 }

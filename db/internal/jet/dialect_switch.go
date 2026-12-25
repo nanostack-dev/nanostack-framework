@@ -76,38 +76,3 @@ func FloatDialectSwitch(choose func(Dialect) FloatExpression) FloatExpression {
 func StringDialectSwitch(choose func(Dialect) StringExpression) StringExpression {
 	return StringExp(typedSwitch(choose))
 }
-
-// DateDialectSwitch is DialectSwitch for a date expression.
-func DateDialectSwitch(choose func(Dialect) DateExpression) DateExpression {
-	return DateExp(typedSwitch(choose))
-}
-
-// TimeDialectSwitch is DialectSwitch for a time expression.
-func TimeDialectSwitch(choose func(Dialect) TimeExpression) TimeExpression {
-	return TimeExp(typedSwitch(choose))
-}
-
-// TimezDialectSwitch is DialectSwitch for a time with time zone expression.
-func TimezDialectSwitch(choose func(Dialect) TimezExpression) TimezExpression {
-	return TimezExp(typedSwitch(choose))
-}
-
-// TimestampDialectSwitch is DialectSwitch for a timestamp expression.
-func TimestampDialectSwitch(choose func(Dialect) TimestampExpression) TimestampExpression {
-	return TimestampExp(typedSwitch(choose))
-}
-
-// TimestampzDialectSwitch is DialectSwitch for a timestamp with time zone expression.
-func TimestampzDialectSwitch(choose func(Dialect) TimestampzExpression) TimestampzExpression {
-	return TimestampzExp(typedSwitch(choose))
-}
-
-// IntervalDialectSwitch is DialectSwitch for an interval expression.
-func IntervalDialectSwitch(choose func(Dialect) IntervalExpression) IntervalExpression {
-	return IntervalExp(typedSwitch(choose))
-}
-
-// BlobDialectSwitch is DialectSwitch for a blob expression.
-func BlobDialectSwitch(choose func(Dialect) BlobExpression) BlobExpression {
-	return BlobExp(typedSwitch(choose))
-}

@@ -10,13 +10,13 @@ import (
 
 	"github.com/redis/go-redis/v9"
 
-	"github.com/nanostack-dev/nanostack-framework/redis/internal/redistest"
+	"github.com/nanostack-dev/nanostack-framework/internal/redistest"
 	"github.com/nanostack-dev/nanostack-framework/redis/nanoredis"
 	"github.com/nanostack-dev/nanostack-framework/redis/nanoredis/cache"
 	"github.com/nanostack-dev/nanostack-framework/redis/nanoredis/throttle"
 )
 
-// The limiter against the shared server of redis/internal/redistest:
+// The limiter against the shared server of internal/redistest:
 //
 //	go test -tags=integration ./redis/nanoredis/throttle/
 
@@ -131,7 +131,7 @@ func TestRateKeyExpiresWhenIdle(t *testing.T) {
 	name := redistest.Namespace(t) + ":calls"
 	limiter := redisLimiter(t, name, throttle.PerSecond(10).WithBurst(2))
 	mustAllow(t, limiter, "k")
-	client := rawClient(t)
+	client := redistest.Client(t)
 	ttl, err := client.PTTL(t.Context(), name+":k").Result()
 	if err != nil || ttl <= 0 || ttl > 100*time.Millisecond {
 		t.Fatalf("PTTL after one event = %s, %v; want at most one spacing of 100ms", ttl, err)
@@ -151,13 +151,6 @@ func redisLimiter(t *testing.T, name string, rate throttle.Rate) throttle.Limite
 		t.Fatal(err)
 	}
 	return limiter
-}
-
-func rawClient(t *testing.T) *redis.Client {
-	t.Helper()
-	client := redis.NewClient(&redis.Options{Addr: redistest.Addr(t)})
-	t.Cleanup(func() { _ = client.Close() })
-	return client
 }
 
 func mustAllow(t *testing.T, limiter throttle.Limiter, key string) throttle.Decision {
