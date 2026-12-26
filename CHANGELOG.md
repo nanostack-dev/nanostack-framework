@@ -2,6 +2,16 @@
 
 One section per module and version, newest first. Each section uses Added, Changed, Deprecated, Removed and Fixed. [RELEASING.md](RELEASING.md) gives the release steps and the upgrade notes. A "Next release" section holds merged changes that no tag has yet.
 
+## s3/v0.23.0-beta.1
+
+A new module, `github.com/nanostack-dev/nanostack-framework/s3`. It requires root `v0.23.0-beta.11`. The other modules do not change.
+
+### Added
+- `s3/nanos3`: a nano module for object storage on any S3 store ([guide](s3/nanos3/README.md)). `Bucket` has `Put` (a stream, in parts when it is large), `Get`, `GetRange`, `Head`, `Delete`, `DeleteMany`, `List`, `All`, `Copy` and `Expire` (delete by age, for a store without lifecycle rules). `PresignUpload` signs an address that binds the key, the content type, the exact size and, with `IfAbsent`, one use; `CheckUpload` checks the object after the upload; `PresignDownload` signs a download that runs no script in a browser. Errors have kinds of the module and no type of the AWS SDK.
+- `s3/s3test`: a versitygw container for tests, and a store of its own that a test can pause or stop.
+- A guide to run the store on a laptop and on a server's own disk, with the same code as on a provider.
+- A contract suite that runs on any store that `S3_TEST_*` names.
+
 ## Next release: config errors (root)
 
 ### Added

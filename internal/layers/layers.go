@@ -3,7 +3,7 @@
 // layer or of the layers below it:
 //
 //	tooling       gen (its own module, with the nanostack CLI at gen/cmd/nanostack)
-//	integrations  http, pg, redis, otel
+//	integrations  http, pg, redis, otel, s3 (its own module)
 //	core          core
 //
 // Below core is the leaf layer of plan section 06: the Leaves, such as
@@ -22,10 +22,13 @@
 // the other generator dependencies stay out of the module graph of a runtime
 // consumer.
 //
+// The integration s3 is the nested module s3/go.mod for the same reason: a
+// service without object storage does not resolve the AWS SDK.
+//
 // The test reads the import graph with go list, test files included, and
 // checks that no layered package depends on Fx or zerolog, directly or
-// through an allowed primitive. The depguard rules in .golangci.local.yml
-// and gen/.golangci.local.yml give the same rules in editors and in
+// through an allowed primitive. The depguard rules in .golangci.local.yml,
+// gen/.golangci.local.yml and s3/.golangci.local.yml give the same rules in editors and in
 // golangci-lint.
 package layers
 
@@ -41,9 +44,20 @@ const Module = "github.com/nanostack-dev/nanostack-framework"
 // root. It is the nested module Module + "/gen".
 const Tooling = "gen"
 
-// Trees are the layered top-level directories, lowest layer first. The last
-// one, Tooling, is its own module; the others are in the root module.
-var Trees = []string{"core", "http", "pg", "redis", "otel", Tooling} //nolint:gochecknoglobals // read-only table.
+// ObjectStorage is the directory of the S3 integration, relative to the
+// repository root. It is the nested module Module + "/s3".
+const ObjectStorage = "s3"
+
+// Trees are the layered top-level directories, lowest layer first. Those in
+// Nested are their own modules; the others are in the root module.
+var Trees = []string{ //nolint:gochecknoglobals // read-only table.
+	"core", "http", "pg", "redis", "otel", ObjectStorage, Tooling,
+}
+
+// Nested are the Trees that are modules of their own. Each requires the root
+// module, and the root module never requires one, so their dependencies stay
+// out of the module graph of a service that does not use them.
+var Nested = []string{ObjectStorage, Tooling} //nolint:gochecknoglobals // read-only table.
 
 // Leaves are the leaf-layer packages, relative to Module, that every layer
 // may import (plan section 06, LEAF). Each is its own module and imports no
@@ -75,7 +89,7 @@ var Fixtures = []string{
 } //nolint:gochecknoglobals // read-only table.
 
 // Layer returns the layer rank of a framework package path, relative to
-// Module: 1 for core, 2 for http, pg, redis and otel, 3 for gen. It
+// Module: 1 for core, 2 for http, pg, redis, otel and s3, 3 for gen. It
 // returns 0 for a path outside the layered trees, such as the legacy pkg and
 // modules, the Leaves and the Fixtures.
 func Layer(rel string) int {
@@ -86,7 +100,7 @@ func Layer(rel string) int {
 	switch top {
 	case "core":
 		return 1
-	case "http", "pg", "redis", "otel":
+	case "http", "pg", "redis", "otel", ObjectStorage:
 		return 2
 	case Tooling:
 		return 3

@@ -15,6 +15,7 @@ Start with [agent rules](../AGENTS.md) and [canonical vocabulary](../CONTEXT.md)
 - [Generated wiring: manifests, lifecycle, Overrides and `nanostack gen wire`](generation.md#wiring-nanostack-gen-wire), and the [generator contract](../gen/README.md).
 - [Reviewing generated code](generated-code.md): what each generator writes, what to read in a generated diff and what to trust to `-check`.
 - [Nano modules](modules.md): the generated-wiring replacements of the fx modules, their contract, and how a service moves one module at a time.
+- [Object storage](../s3/nanos3/README.md): one bucket of any S3 store, presigned uploads and downloads, the local store and the contract suite ([design](design/object-storage.md)).
 - [Workflow bridge](../pkg/workflow/README.md).
 - [Real Redis or Valkey for tests](../pkg/redisx/README.md#testing).
 

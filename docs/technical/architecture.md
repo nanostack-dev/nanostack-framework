@@ -10,6 +10,7 @@ The repository is a Go module consumed by applications; it does not deploy a pro
 | `pkg` | Functional values, transaction/query helpers, SQL error classification, health, logs, tracing, validation, IDs, secrets, HTTP helpers and generic test infrastructure | [Package boundary](../../pkg/README.md) |
 | `core/validate`, `core/fault` | Runtime of generated request validators and error catalogues | [HTTP boundary](../http-boundary.md) |
 | `http/nanohttp`, `http/problem` | Strict request decoding, generated validation and RFC 9457 problem responses | [HTTP boundary](../http-boundary.md) |
+| `s3/nanos3`, `s3/s3test` | Object storage on any S3 store: objects, presigned addresses and errors of its own, and a local store for tests. Its own module | [s3/nanos3](../../s3/nanos3/README.md) |
 | `gen` | Generator contract: `gen.File`, `gen.Error`, `gen.ErrStale`, `gen.ErrEnvironment`, `gen.Sync`, `gen.Report`, `gen.Command` | [Generator contract](../../gen/README.md) |
 | `gen/wire` | `nanostack gen wire`: manifest to `wire.gen.go` with `Build`, `BuildComponents`, typed `Overrides`, `-check` | [Wiring guide](../generation.md#wiring-nanostack-gen-wire) |
 | `gen/config`, `gen/errors` | `nanostack gen config` (binder, `CONFIG.md`, `.env.example`) and `nanostack gen errors` (typed errors, `ERRORS.md`) | [Generation](../generation.md) |
@@ -26,10 +27,10 @@ The repository is a Go module consumed by applications; it does not deploy a pro
 New code lives in three layers. A package imports only its own layer and the layers below (plan section 06):
 
 1. `core/`: the runtime that services and generated code call. It imports the standard library, small libraries and other `core/` packages.
-2. The integrations: `http/` (the HTTP boundary) and the nano modules in `pg/`, `redis/` and `otel/`. They import `core/` and each other.
+2. The integrations: `http/` (the HTTP boundary) and the nano modules in `pg/`, `redis/`, `otel/` and `s3/`. They import `core/` and each other. `s3` is its own module: it requires the root module, and the root module never requires it, so the AWS SDK stays out of the module graph of a service without object storage.
 3. `gen/`: the generators and the CLI (`gen/cmd/nanostack`). They may import tooling such as `golang.org/x/tools`. `gen` is its own module: it requires the root module, and the root module never requires it, so no runtime package can import it and its dependencies stay out of a runtime consumer's module graph.
 
-No layered package imports the legacy trees `modules/` or `app/`, Fx or zerolog. No layered package imports `pkg/` either, with one listed exception (design B1): an integration package may import the primitives in `internal/layers.AllowedLegacy`, which carry no Fx and no zerolog, until each one moves to its layered home. The [`internal/layers`](../../internal/layers/layers.go) test checks the import graph, test and integration files included, and that no runtime layer depends on Fx or zerolog. The depguard rules in [`.golangci.local.yml`](../../.golangci.local.yml) and [`gen/.golangci.local.yml`](../../gen/.golangci.local.yml) give the same rules in editors and in lint.
+No layered package imports the legacy trees `modules/` or `app/`, Fx or zerolog. No layered package imports `pkg/` either, with one listed exception (design B1): an integration package may import the primitives in `internal/layers.AllowedLegacy`, which carry no Fx and no zerolog, until each one moves to its layered home. The [`internal/layers`](../../internal/layers/layers.go) test checks the import graph, test and integration files included, and that no runtime layer depends on Fx or zerolog. The depguard rules in [`.golangci.local.yml`](../../.golangci.local.yml), [`gen/.golangci.local.yml`](../../gen/.golangci.local.yml) and [`s3/.golangci.local.yml`](../../s3/.golangci.local.yml) give the same rules in editors and in lint.
 
 ## Runtime boundaries
 

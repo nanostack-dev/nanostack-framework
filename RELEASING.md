@@ -1,6 +1,6 @@
 # Releasing
 
-This repository releases four Go modules. This runbook gives the rules for their `go.mod` files, the release steps with exact commands, the verification, the rollback, and the upgrade notes for consumers. The design is in [docs/design/beta-readiness.md](docs/design/beta-readiness.md), section D.
+This repository releases five Go modules. This runbook gives the rules for their `go.mod` files, the release steps with exact commands, the verification, the rollback, and the upgrade notes for consumers. The design is in [docs/design/beta-readiness.md](docs/design/beta-readiness.md), section D.
 
 ## Modules and tags
 
@@ -10,9 +10,11 @@ This repository releases four Go modules. This runbook gives the rules for their
 | `github.com/nanostack-dev/nanostack-framework/db` | `db` | `db/vX.Y.Z` | `db/v0.23.0-beta.1` |
 | `github.com/nanostack-dev/nanostack-framework` | `.` | `vX.Y.Z` | `v0.23.0-beta.1` |
 | `github.com/nanostack-dev/nanostack-framework/gen` | `gen` | `gen/vX.Y.Z` | `gen/v0.23.0-beta.2` |
+| `github.com/nanostack-dev/nanostack-framework/s3` | `s3` | `s3/vX.Y.Z` | `s3/v0.23.0-beta.1` |
 
 - Each module has its own version ([ADR 0014](docs/adr/0014-one-repository-with-nested-modules.md)). The root `go.mod` records the nested versions that it was tested with. Do not tag a module that did not change.
 - `db` requires `pkg/functional`. The root requires `db` and `pkg/functional`. `gen` requires the root and `db` (its db step links the DB generator), and through them `pkg/functional`. So the tag order is always leaves first: `pkg/functional`, then `db`, then the root, then `gen`.
+- `s3` requires the root, and through it `db` and `pkg/functional`. It is tagged after the root, before or after `gen`. The root never requires `s3`, so the AWS SDK stays out of the module graph of a service without object storage.
 - `gen` holds the generators and the `nanostack` CLI (`gen/cmd/nanostack`). The root never requires `gen`, so `golang.org/x/tools` and the other generator dependencies stay out of the module graph of a runtime consumer. A service pins `nanostack` with a `tool` directive ([Consumers of nano](#consumers-of-nanostack)).
 - `db/tests` and `db/examples` are never tagged. They keep their local `replace` lines.
 - The module paths have no `/vN` suffix, so the major version stays 0 or 1.
@@ -42,14 +44,14 @@ This repository releases four Go modules. This runbook gives the rules for their
 
 ## Release steps
 
-A release is a chain of at most three commits on a `release/vX.Y.Z` branch, cut from `origin/main`. The tags go leaves first: `pkg/functional`, then `db`, then the root, then `gen`. Tag only the modules that changed; a module that did not change keeps its last tag, and the others require that tag. The example is the first beta.
+A release is a chain of at most three commits on a `release/vX.Y.Z` branch, cut from `origin/main`. The tags go leaves first: `pkg/functional`, then `db`, then the root, then `gen` and `s3`. Tag only the modules that changed; a module that did not change keeps its last tag, and the others require that tag. The example is the first beta.
 
 Before you start:
 
 ```sh
 git fetch origin --tags
 git switch -c release/v0.23.0-beta.1 origin/main
-git tag -l 'v*' 'db/v*' 'pkg/functional/v*' 'gen/v*' --sort=-v:refname | head
+git tag -l 'v*' 'db/v*' 'pkg/functional/v*' 'gen/v*' 's3/v*' --sort=-v:refname | head
 ```
 
 Make sure that the new tags do not exist. A tag is never moved or deleted (see [Rollback](#rollback)). Make sure that CI passed on the `origin/main` commit.
@@ -164,7 +166,31 @@ go tool nanostack gen && go tool nanostack gen -check -fresh   # needs Docker or
 
 The first `nanostack gen` rewrites only `nanogen.sum` (its version lines). `-check -fresh` must then pass.
 
-### 5. Verify
+### 5. s3
+
+One more commit puts `s3/go.mod` in the release form. It drops the three `replace` lines and requires the root tag, and `go mod tidy` then requires `db` and `pkg/functional` at their tags. When only `s3` changed, this is the only commit: cut the branch from `origin/main` and merge the last root tag into it first (see "A module that keeps its last tag" above):
+
+```sh
+(cd s3 &&
+  go mod edit \
+    -dropreplace github.com/nanostack-dev/nanostack-framework \
+    -dropreplace github.com/nanostack-dev/nanostack-framework/db \
+    -dropreplace github.com/nanostack-dev/nanostack-framework/pkg/functional \
+    -require github.com/nanostack-dev/nanostack-framework@v0.23.0-beta.11 &&
+  GOWORK=off GOMODCACHE="$(mktemp -d)" go mod tidy &&
+  GOWORK=off go build ./... && GOWORK=off go vet ./... && GOWORK=off go test -tags integration ./...)
+git diff s3/go.mod
+git commit -am "release: s3 v0.23.0-beta.1"
+git push origin release/s3-v0.23.0-beta.1
+gh workflow run release.yml --ref release/s3-v0.23.0-beta.1 -f version=s3/v0.23.0-beta.1   # dry run
+git tag -a s3/v0.23.0-beta.1 -m "s3 v0.23.0-beta.1" HEAD
+git push origin s3/v0.23.0-beta.1
+git ls-remote --exit-code --tags origin refs/tags/s3/v0.23.0-beta.1
+```
+
+The root tag must hold every root package that `s3` uses. When `s3` needs a change of the root that no tag has, release the root first.
+
+### 6. Verify
 
 - The push of each tag starts `release.yml`. Make sure that the run for each tag passed: `gh run list --workflow release.yml --limit 5`. To run the verification again: `gh workflow run release.yml --ref main -f version=v0.23.0-beta.1`. Each tag has its own concurrency group, so you can dispatch more than one tag at a time.
 - Do the consumer build check of [docs/runbooks/deployment.md](docs/runbooks/deployment.md) in echopoint and anchor with the published tag, in a scratch copy or a branch. Before the tags exist, that check must replace every released module that the service resolves (step 1 of that runbook): a replace of the root module alone leaves `db` and `pkg/functional` at versions that are not tagged, and a service that pins `nanostack` also resolves `gen`.

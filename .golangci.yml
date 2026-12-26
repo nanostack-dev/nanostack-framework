@@ -108,7 +108,7 @@ linters:
             - pkg: log$
               desc: Use log/slog with a context (slog.InfoContext); nanostack-framework/core/log wires the handler
         # The layers of plan section 06: core, then the integrations (http, pg,
-        # redis, otel), then gen. A package imports only its own layer and the
+        # redis, otel, and s3 in its own module), then gen. A package imports only its own layer and the
         # layers below it. gen is its own module with its own rules
         # (gen/.golangci.local.yml). internal/layers tests the same rule on the
         # import graph.
@@ -124,6 +124,8 @@ linters:
               desc: core is the lowest layer and must not import redis; move the shared code into core
             - pkg: github.com/nanostack-dev/nanostack-framework/otel/
               desc: core is the lowest layer and must not import otel; move the shared code into core
+            - pkg: github.com/nanostack-dev/nanostack-framework/s3/
+              desc: core is the lowest layer and must not import s3; move the shared code into core
             - pkg: github.com/nanostack-dev/nanostack-framework/gen$
               desc: core is the lowest layer and must not import gen
             - pkg: github.com/nanostack-dev/nanostack-framework/gen/
