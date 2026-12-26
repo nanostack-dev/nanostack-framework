@@ -10,8 +10,8 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/s3 v1.119.3
 	github.com/aws/smithy-go v1.32.1
 	github.com/moby/moby/client v0.6.2
-	github.com/nanostack-dev/nanostack-framework v0.0.0
-	github.com/nanostack-dev/nanostack-framework/pkg/functional v0.0.0
+	github.com/nanostack-dev/nanostack-framework v0.23.0-beta.11
+	github.com/nanostack-dev/nanostack-framework/pkg/functional v0.23.0-beta.2
 	github.com/testcontainers/testcontainers-go v0.45.0
 	go.opentelemetry.io/otel v1.47.0
 	go.opentelemetry.io/otel/sdk v1.47.0
@@ -87,10 +87,4 @@ require (
 	google.golang.org/grpc v1.83.2 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
-)
-
-replace (
-	github.com/nanostack-dev/nanostack-framework => ../
-	github.com/nanostack-dev/nanostack-framework/db => ../db
-	github.com/nanostack-dev/nanostack-framework/pkg/functional => ../pkg/functional
 )
