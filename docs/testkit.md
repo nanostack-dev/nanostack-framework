@@ -5,6 +5,7 @@ The framework testkit holds only generic test infrastructure.
 ## Owns
 
 - a real Redis or Valkey server started on first use, with a key namespace per test, plus a server of its own that a test can restart, pause or disconnect, and a client that loses replies (`pkg/testkit/redistest`)
+- a real S3 store started on first use, with a key prefix per test, plus a store of its own that a test can pause or stop (`s3/s3test`)
 
 ## Does Not Own
 

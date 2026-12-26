@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -13,7 +14,7 @@ import (
 
 func TestLayer(t *testing.T) {
 	for rel, want := range map[string]int{
-		"core/nano": 1, "core": 1, "http/problem": 2, "pg/nanopg": 2, "redis/nanoredis/cache": 2, "otel/nanotrace": 2,
+		"core/nano": 1, "core": 1, "http/problem": 2, "pg/nanopg": 2, "redis/nanoredis/cache": 2, "otel/nanotrace": 2, "s3/nanos3": 2,
 		"gen": 3, "gen/wire": 3, "gen/cmd/nanostack": 3, "gen/repo": 3,
 		"gen/repo/internal/repotest": 0, "gen/repo/internal/repotest/db/shop/public/table": 0,
 		"cmd/nano": 0, "pkg/log": 0, "modules/cache": 0, "internal/layers": 0, "coreutil": 0, "pgx": 0, "pkg/functional": 0,
@@ -77,11 +78,11 @@ func TestMayImport(t *testing.T) {
 }
 
 // rootTrees are the go list patterns of the layered trees of the root module.
-// Tooling is its own module, listed from its directory.
+// A Nested tree is its own module, listed from its directory.
 func rootTrees() []string {
 	var patterns []string
 	for _, tree := range layers.Trees {
-		if tree != layers.Tooling {
+		if !slices.Contains(layers.Nested, tree) {
 			patterns = append(patterns, "./"+tree+"/...")
 		}
 	}
@@ -118,14 +119,15 @@ func goList(t *testing.T, args ...string) string {
 	return goCmd(t, rootDir(t), append([]string{"list"}, args...)...)
 }
 
-// goListTooling runs go list in the tooling module and returns its output.
-func goListTooling(t *testing.T, args ...string) string {
+// goListNested runs go list in the nested module of a tree and returns its
+// output.
+func goListNested(t *testing.T, tree string, args ...string) string {
 	t.Helper()
-	return goCmd(t, filepath.Join(rootDir(t), layers.Tooling), append([]string{"list"}, args...)...)
+	return goCmd(t, filepath.Join(rootDir(t), tree), append([]string{"list"}, args...)...)
 }
 
 // TestNoUpwardImports fails when a package, or one of its test files,
-// imports a package of a higher layer (core importing http, pg, redis, otel,
+// imports a package of a higher layer (core importing http, pg, redis, otel, s3,
 // gen or cmd, for example) or a package of a legacy tree (pkg, modules or
 // app) that is not in AllowedLegacy for its layer.
 func TestNoUpwardImports(t *testing.T) {
@@ -133,7 +135,10 @@ func TestNoUpwardImports(t *testing.T) {
 	args := []string{"-test", "-tags", "integration",
 		"-f", "{{.ImportPath}}{{range .Imports}} {{.}}{{end}}{{range .TestImports}} {{.}}{{end}}" +
 			"{{range .XTestImports}} {{.}}{{end}}"}
-	out := goList(t, append(args, rootTrees()...)...) + goListTooling(t, append(args, "./...")...)
+	out := goList(t, append(slices.Clip(args), rootTrees()...)...)
+	for _, tree := range layers.Nested {
+		out += goListNested(t, tree, append(slices.Clip(args), "./...")...)
+	}
 	checked := map[string]bool{}
 	for line := range strings.Lines(out) {
 		fields := strings.Fields(line)
@@ -177,7 +182,9 @@ func TestNoFxOrZerolog(t *testing.T) {
 	for _, rel := range layers.Leaves {
 		patterns = append(patterns, layers.Module+"/"+rel)
 	}
-	out := goList(t, append([]string{"-deps", "-f", "{{.ImportPath}}"}, patterns...)...)
+	args := []string{"-deps", "-f", "{{.ImportPath}}"}
+	out := goList(t, append(slices.Clip(args), patterns...)...) +
+		goListNested(t, layers.ObjectStorage, append(slices.Clip(args), "./...")...)
 	for dep := range strings.Lines(out) {
 		dep = strings.TrimSpace(dep)
 		for _, b := range banned {
@@ -188,19 +195,23 @@ func TestNoFxOrZerolog(t *testing.T) {
 	}
 }
 
-// TestToolingIsItsOwnModule fails when the generators or the nanostack CLI come
-// back into the root module, or when the root module requires the tooling
-// module or golang.org/x/tools. A runtime consumer resolves only the root
-// module's graph, so the generator dependencies must stay out of it.
-func TestToolingIsItsOwnModule(t *testing.T) {
-	if got, want := strings.TrimSpace(goListTooling(t, "-m")), layers.Module+"/"+layers.Tooling; got != want {
-		t.Fatalf("the %s directory is module %q, want %q", layers.Tooling, got, want)
+// TestNestedTreesAreTheirOwnModules fails when a nested tree comes back into
+// the root module, or when the root module requires one, golang.org/x/tools or
+// the AWS SDK. A runtime consumer resolves only the root module's graph, so
+// those dependencies must stay out of it.
+func TestNestedTreesAreTheirOwnModules(t *testing.T) {
+	banned := []string{"golang.org/x/tools", "github.com/aws/aws-sdk-go-v2"}
+	for _, tree := range layers.Nested {
+		if got, want := strings.TrimSpace(goListNested(t, tree, "-m")), layers.Module+"/"+tree; got != want {
+			t.Fatalf("the %s directory is module %q, want %q", tree, got, want)
+		}
+		banned = append(banned, layers.Module+"/"+tree)
 	}
 	for pkg := range strings.Lines(goList(t, "./...")) {
 		rel, _ := strings.CutPrefix(strings.TrimSpace(pkg), layers.Module+"/")
 		top, _, _ := strings.Cut(rel, "/")
-		if top == layers.Tooling || top == "cmd" {
-			t.Errorf("the root module lists %s; tooling belongs in the %s module", pkg, layers.Tooling)
+		if slices.Contains(layers.Nested, top) || top == "cmd" {
+			t.Errorf("the root module lists %s; it belongs in a nested module", pkg)
 		}
 	}
 	var mod struct {
@@ -210,18 +221,17 @@ func TestToolingIsItsOwnModule(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, req := range mod.Require {
-		if req.Path == layers.Module+"/"+layers.Tooling || req.Path == "golang.org/x/tools" {
-			t.Errorf("the root go.mod requires %s; only the %s module may", req.Path, layers.Tooling)
+		if slices.Contains(banned, req.Path) {
+			t.Errorf("the root go.mod requires %s; only a nested module may", req.Path)
 		}
 	}
-	// No root package, test or integration test included, builds with x/tools.
+	// No root package, test or integration test included, builds with them.
 	deps := goList(t, "-test", "-tags", "integration", "-f", "{{.ImportPath}}{{range .Deps}} {{.}}{{end}}", "./...")
 	for line := range strings.Lines(deps) {
 		pkg, list, _ := strings.Cut(strings.TrimSpace(line), " ")
 		for dep := range strings.FieldsSeq(list) {
-			if strings.HasPrefix(dep, "golang.org/x/tools/") {
-				t.Errorf("%s depends on %s; move the code that needs golang.org/x/tools into the %s module",
-					pkg, dep, layers.Tooling)
+			if slices.ContainsFunc(banned, func(b string) bool { return strings.HasPrefix(dep, b+"/") }) {
+				t.Errorf("%s depends on %s; move the code that needs it into a nested module", pkg, dep)
 				break
 			}
 		}

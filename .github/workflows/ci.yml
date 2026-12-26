@@ -124,14 +124,14 @@ jobs:
 
   # A known advisory that the code reaches fails the pull request. The version is
   # pinned so a new govulncheck release cannot change the verdict unannounced.
-  # These are the four released modules; release.yml runs the same check on a tag.
+  # These are the five released modules; release.yml runs the same check on a tag.
   # db.yml adds db/tests.
   vulncheck:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       matrix:
-        dir: [".", pkg/functional, gen, db]
+        dir: [".", pkg/functional, gen, db, s3]
     defaults:
       run:
         working-directory: ${{ matrix.dir }}
@@ -237,5 +237,47 @@ jobs:
           GOWORK: ""
         run: |
           (cd .. && go work init . ./gen)
+          golangci-lint run ./...
+      - uses: ./.github/actions/go-cache-save
+
+  # s3 is the object storage integration. It is its own module, so that the AWS SDK stays
+  # out of the root module's graph; the root `go test ./...` and lint do not reach it.
+  # The tests behind the integration tag start versitygw containers (Docker is on
+  # ubuntu-latest). The tag only adds test files, so the run holds every untagged test too.
+  s3:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: s3
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: ./.github/actions/go-setup
+        with:
+          cache: s3
+          go-version-file: s3/go.mod
+      - run: go vet ./...
+      - run: go test -tags integration -race -count=1 ./...
+      - name: go.mod and go.sum are tidy
+        run: go mod tidy -diff
+      # s3/internal/nanoexample wires nanos3.Module, as a service does.
+      - name: Generated code of s3/internal/nanoexample is current (nanostack gen -check)
+        working-directory: .
+        run: go -C gen run ./cmd/nanostack gen -check -dir ../s3/internal/nanoexample
+      - name: Generated lint config is current
+        working-directory: .
+        run: go run ./lint/cmd/lintconfig -check -dir s3
+      - uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        with:
+          version-file: s3/.golangci-lint-version
+          install-only: true
+          skip-cache: true
+      # The ruleguard rules in gorules/ import go-ruleguard/dsl, which only the root module
+      # requires, so lint runs in a workspace of the repository's modules (as in functional).
+      - name: Lint
+        env:
+          GOWORK: ""
+        run: |
+          (cd .. && go work init . ./s3)
           golangci-lint run ./...
       - uses: ./.github/actions/go-cache-save

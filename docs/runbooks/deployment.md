@@ -1,6 +1,6 @@
 # Publish and adopt a framework version
 
-The framework ships as four Go modules: `pkg/functional`, `db`, the root module and `gen` (the generators and the `nanostack` CLI). Production deployment happens in consuming applications.
+The framework ships as five Go modules: `pkg/functional`, `db`, the root module, `gen` (the generators and the `nanostack` CLI) and `s3` (object storage). Production deployment happens in consuming applications.
 
 [RELEASING.md](../../RELEASING.md) is the runbook for versions and tags: the `go.mod` rules, the leaves-first tag order, the exact commands, the verification and the rollback. `.github/workflows/release.yml` checks the `go.mod` files on every pull request and builds a scratch consumer for each pushed tag. This page keeps the compatibility check and the adoption steps around a release.
 

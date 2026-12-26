@@ -1,9 +1,9 @@
 name: Release
 
-# Release checks for the four released modules: pkg/functional, db, the root
-# module and gen (RELEASING.md). They are tagged leaves first, one commit each:
-# pkg/functional/vX.Y.Z, then db/vX.Y.Z, then vX.Y.Z, then gen/vX.Y.Z (gen
-# requires the root).
+# Release checks for the five released modules: pkg/functional, db, the root
+# module, gen and s3 (RELEASING.md). They are tagged leaves first, one commit
+# each: pkg/functional/vX.Y.Z, then db/vX.Y.Z, then vX.Y.Z, then gen/vX.Y.Z and
+# s3/vX.Y.Z (both require the root).
 #
 # - Every pull request: a branch may develop the modules together. A released
 #   go.mod may require another module of this repository at the placeholder
@@ -26,10 +26,11 @@ on:
       - "db/v*"
       - "pkg/functional/v*"
       - "gen/v*"
+      - "s3/v*"
   workflow_dispatch:
     inputs:
       version:
-        description: "Release tag, for example pkg/functional/v0.23.0-beta.1, db/v0.23.0-beta.1, v0.23.0-beta.1 or gen/vX.Y.Z"
+        description: "Release tag, for example pkg/functional/v0.23.0-beta.1, db/v0.23.0-beta.1, v0.23.0-beta.1, gen/vX.Y.Z or s3/vX.Y.Z"
         required: true
         type: string
 
@@ -85,7 +86,7 @@ jobs:
           echo "tag=$tag" >>"$GITHUB_OUTPUT"
           echo "exists=$exists" >>"$GITHUB_OUTPUT"
           echo "tag=${tag:-<none>} exists=$exists commit=$(git rev-parse HEAD)"
-      # RELEASE_TAG empty: check all four modules, pull request rules.
+      # RELEASE_TAG empty: check all five modules, pull request rules.
       # RELEASE_TAG set: check the tagged module, release rules.
       - name: Check the released go.mod files
         env:
@@ -104,6 +105,7 @@ jobs:
               "$repo/db") echo "db/" ;;
               "$repo/pkg/functional") echo "pkg/functional/" ;;
               "$repo/gen") echo "gen/" ;;
+              "$repo/s3") echo "s3/" ;;
               *) return 1 ;;
             esac
           }
@@ -113,6 +115,7 @@ jobs:
               db) echo "$repo/db" ;;
               pkg/functional) echo "$repo/pkg/functional" ;;
               gen) echo "$repo/gen" ;;
+              s3) echo "$repo/s3" ;;
             esac
           }
           semver='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$'
@@ -123,8 +126,9 @@ jobs:
               pkg/functional/v*) dirs=pkg/functional ;;
               db/v*) dirs=db ;;
               gen/v*) dirs=gen ;;
+              s3/v*) dirs=s3 ;;
               v*) dirs=. ;;
-              *) fail "$RELEASE_TAG is not a release tag (vX.Y.Z, db/vX.Y.Z, pkg/functional/vX.Y.Z or gen/vX.Y.Z)"; exit 1 ;;
+              *) fail "$RELEASE_TAG is not a release tag (vX.Y.Z, db/vX.Y.Z, pkg/functional/vX.Y.Z, gen/vX.Y.Z or s3/vX.Y.Z)"; exit 1 ;;
             esac
             version="${RELEASE_TAG##*/}"
             if ! [[ "$version" =~ $semver ]]; then
@@ -133,7 +137,7 @@ jobs:
               fail "$RELEASE_TAG: the module paths have no /vN suffix, so the major version must be 0 or 1"
             fi
           else
-            dirs=". db pkg/functional gen"
+            dirs=". db pkg/functional gen s3"
           fi
 
           if [ -n "$(git ls-files go.work go.work.sum)" ]; then
@@ -203,7 +207,7 @@ jobs:
           echo "ok: ${RELEASE_TAG:-pull request rules}"
 
   # A released module must not ship a known advisory that its code reaches. This
-  # job scans the tagged module. A pull request scans all four released modules in
+  # job scans the tagged module. A pull request scans all five released modules in
   # ci.yml's vulncheck, with warm caches.
   vulncheck:
     needs: check
@@ -230,8 +234,9 @@ jobs:
             pkg/functional/v*) dirs=pkg/functional ;;
             db/v*) dirs=db ;;
             gen/v*) dirs=gen ;;
+            s3/v*) dirs=s3 ;;
             v*) dirs=. ;;
-            *) dirs=". db pkg/functional gen" ;;
+            *) dirs=". db pkg/functional gen s3" ;;
           esac
           for dir in $dirs; do
             echo "== $dir"
@@ -276,6 +281,10 @@ jobs:
               module="$repo/gen"
               imports=("$repo/gen" "$repo/gen/wire" "$repo/gen/config")
               tools=("$repo/gen/cmd/nanostack")
+              ;;
+            s3/v*)
+              module="$repo/s3"
+              imports=("$repo/s3/nanos3" "$repo/s3/s3test")
               ;;
             db/v*)
               module="$repo/db"

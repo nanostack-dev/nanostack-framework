@@ -55,6 +55,18 @@ REDIS_TEST_IMAGE=redis:7-alpine go test -tags=integration -race -count=1 ./pkg/r
 
 Failure tests use `redistest.StartServer`, which always starts a container of its own so that a restart or a pause does not disturb the other tests. With `REDIS_TEST_ADDR` set and no Docker, those tests are skipped; skipped tests are not failure verification. `redistest.FaultyClient` loses command replies on purpose and works with any server.
 
+## Object storage
+
+`s3` is a nested module, which the root `./...` does not reach. Its `integration` tests start versitygw through Docker on first use:
+
+```sh
+cd s3
+go vet ./... && go mod tidy -diff
+go test -tags integration -race -count=1 ./...
+```
+
+Lint it in a workspace of the root and `s3`, as `gen`. Set `S3_TEST_ENDPOINT` and the other `S3_TEST_*` variables to run `TestContract` on another store ([guide](../../s3/nanos3/README.md#tests)).
+
 ## Generated APIs and consumers
 
 Regenerate functional families with `go -C pkg/functional generate ./...`, then review the generated diff and rerun that package's tests. Keep application-generated files in their owning repository.
