@@ -137,10 +137,20 @@ func (e Entry[T]) Get(ctx context.Context) (*T, error) {
 		if errors.Is(err, ErrCacheKeyNotFound) {
 			return nil, ErrCacheKeyNotFound
 		}
-		e.cache.logger.WarnContext(ctx, "failed to read from cache", log.Err(err), slog.String("cache_key", e.key))
+		e.cache.logger.LogAttrs(ctx, storeErrorLevel(ctx, err), "failed to read from cache",
+			log.Err(err), slog.String("cache_key", e.key))
 		return nil, err
 	}
 	return e.decode(ctx, raw)
+}
+
+// storeErrorLevel is Warn, or Info when the client left and cancelled the call
+// (log.ClientLeft).
+func storeErrorLevel(ctx context.Context, err error) slog.Level {
+	if log.ClientLeft(ctx, err) {
+		return slog.LevelInfo
+	}
+	return slog.LevelWarn
 }
 
 // ErrNilValue is returned when a nil value is written. Storing it would encode
@@ -172,7 +182,8 @@ func (e Entry[T]) write(ctx context.Context, value *T) (string, error) {
 		return "", err
 	}
 	if err = e.cache.store.Set(ctx, e.key, raw, e.cache.ttl); err != nil {
-		e.cache.logger.WarnContext(ctx, "failed to write to cache", log.Err(err), slog.String("cache_key", e.key))
+		e.cache.logger.LogAttrs(ctx, storeErrorLevel(ctx, err), "failed to write to cache",
+			log.Err(err), slog.String("cache_key", e.key))
 		return "", err
 	}
 	return raw, nil
@@ -206,8 +217,9 @@ func (e Entry[T]) GetOrElse(ctx context.Context, load func() (*T, error)) (*T, e
 	case !errors.Is(err, ErrCacheKeyNotFound):
 		// Read failure, not a miss. Fall through to load so the cache being
 		// unavailable costs latency rather than the whole request.
-		e.cache.logger.WarnContext(
+		e.cache.logger.LogAttrs(
 			ctx,
+			storeErrorLevel(ctx, err),
 			"failed to read from cache, loading directly",
 			log.Err(err),
 			slog.String("cache_key", e.key),

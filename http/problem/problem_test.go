@@ -307,7 +307,7 @@ func TestCancelledRequestIsNotAServerError(t *testing.T) {
 		status int
 		level  string
 	}{
-		{ctx, errors.New("driver: bad connection"), problem.StatusClientClosedRequest, "WARN"},
+		{ctx, errors.New("driver: bad connection"), problem.StatusClientClosedRequest, "INFO"},
 		{timedOut, errors.New("driver: bad connection"), http.StatusGatewayTimeout, "WARN"},
 		// An error with its own status keeps it.
 		{ctx, bareDescribed{}, http.StatusNotFound, "DEBUG"},

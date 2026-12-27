@@ -124,7 +124,7 @@ func TestHTTPMiddlewareLevels(t *testing.T) {
 		{"ok", http.StatusOK, false, slog.LevelInfo},
 		{"client error", http.StatusNotFound, false, slog.LevelInfo},
 		{"server error", http.StatusBadGateway, false, slog.LevelError},
-		{"client cancel beats 5xx", http.StatusServiceUnavailable, true, slog.LevelWarn},
+		{"client cancel beats 5xx", http.StatusServiceUnavailable, true, slog.LevelInfo},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

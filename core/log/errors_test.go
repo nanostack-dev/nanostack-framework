@@ -114,6 +114,42 @@ func TestLevelFor(t *testing.T) {
 	}
 }
 
+func TestErrorLogsAClientThatLeftAtInfo(t *testing.T) {
+	t.Parallel()
+	canceled, cancel := context.WithCancel(t.Context())
+	cancel()
+	expired, cancelExpired := context.WithTimeout(t.Context(), 0)
+	defer cancelExpired()
+	failedSibling, cancelCause := context.WithCancelCause(t.Context())
+	cancelCause(errors.New("sibling failed"))
+	tests := []struct {
+		name string
+		ctx  context.Context //nolint:containedctx // the context is the input under test
+		err  error
+		want slog.Level
+	}{
+		{"client left", canceled, fmt.Errorf("query: %w", context.Canceled), slog.LevelInfo},
+		{"client left, statement cancelled", canceled, fmt.Errorf("query: %w", cancelledStatement), slog.LevelInfo},
+		{"client left, wrapped in a 500", canceled, internal(context.Canceled), slog.LevelInfo},
+		{"client left, other failure", canceled, errors.New("boom"), slog.LevelError},
+		{"client left, statement timeout", canceled, timedOutStatement, slog.LevelError},
+		{"client left, inner deadline", canceled, context.DeadlineExceeded, slog.LevelWarn},
+		{"deadline", expired, context.DeadlineExceeded, slog.LevelWarn},
+		{"deadline reported as a cancelled statement", expired, cancelledStatement, slog.LevelWarn},
+		{"live context", t.Context(), context.Canceled, slog.LevelWarn},
+		{"cancelled with a cause", failedSibling, context.Canceled, slog.LevelWarn},
+		{"nil", canceled, nil, slog.LevelError},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			logger, rec := logtest.New()
+			log.ErrorTo(tt.ctx, logger, tt.err, "load flow")
+			rec.AssertLogged(t, tt.want, "load flow")
+		})
+	}
+}
+
 func TestErrorToAttachesErrorStatusAndCallerSource(t *testing.T) {
 	t.Parallel()
 	logger, rec := logtest.New()

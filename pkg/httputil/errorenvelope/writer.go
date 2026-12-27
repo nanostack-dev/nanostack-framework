@@ -111,7 +111,7 @@ func (w *Writer) write(rw http.ResponseWriter, r *http.Request, err error, sourc
 // log writes one "request failed" line with the request context, under the
 // keys of http/problem.Write: error, status and route. core/log picks the
 // level from the error and the status the client received (log.LevelFor):
-// Debug for a 4xx, Warn for an abandoned request, Error for a 5xx. An
+// Debug for a 4xx, Info for a request the client left, Error for a 5xx. An
 // unmodelled error also carries its Go type and its verbose form, the only
 // record of a 5xx cause.
 func (w *Writer) log(r *http.Request, f Failure) {
@@ -123,7 +123,7 @@ func (w *Writer) log(r *http.Request, f Failure) {
 	ctx := r.Context()
 	if resp.Abandoned && !log.IsContextError(err) {
 		// A handler that gives up on a cancelled context often returns its
-		// driver's error. Join the cancellation, so the line is Warn.
+		// driver's error. Join the cancellation, so the line is not Error.
 		err = errors.Join(err, ctx.Err())
 	}
 	var attrs []any
@@ -145,7 +145,8 @@ func (w *Writer) log(r *http.Request, f Failure) {
 //
 //   - a request-hook error (SourceRequest): no line; the request summary
 //     records the 400;
-//   - a request the client abandoned: Warn "Request abandoned by client";
+//   - a request the client abandoned: Info "Request abandoned by client", or
+//     Warn when the request context itself is not cancelled (log.ClientLeft);
 //   - an unmodelled error: Error "Unhandled error returned by strict handler";
 //   - another 5xx: Error "Internal server error";
 //   - another status: Info "Request error", the router's answers included;
@@ -175,7 +176,11 @@ func StrictErrorHandlerLog(logger *slog.Logger) func(*http.Request, Failure) {
 		case resp.Stream:
 			l.InfoContext(ctx, "SSE stream warning", log.Err(f.Err), status)
 		case resp.Abandoned:
-			l.WarnContext(ctx, "Request abandoned by client", log.Err(f.Err), status)
+			level := slog.LevelWarn
+			if log.ClientLeft(ctx, ctx.Err()) {
+				level = slog.LevelInfo
+			}
+			l.Log(ctx, level, "Request abandoned by client", log.Err(f.Err), status)
 		case resp.Unmodelled:
 			l.ErrorContext(ctx, "Unhandled error returned by strict handler",
 				append(internalErrorAttrs(f.Err), status)...)

@@ -39,7 +39,7 @@ router := nanohttp.NewRouter(mux, nanohttp.RouterOptions{
 | Failure | Level | Message | Extra keys |
 |---|---|---|---|
 | `SourceRequest` | none | none | |
-| client abandoned the request | Warn | `Request abandoned by client` | `error`, `status` |
+| client abandoned the request | Info; Warn when the request context is not cancelled | `Request abandoned by client` | `error`, `status` |
 | unmodelled error | Error | `Unhandled error returned by strict handler` | `error`, `error_type`, `error_detail`, `status` |
 | other 5xx | Error | `Internal server error` | `error`, `error_type`, `error_detail`, `status` |
 | other status, the router's included | Info | `Request error` | `error`, `status` |

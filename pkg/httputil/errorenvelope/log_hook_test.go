@@ -161,6 +161,12 @@ func TestStrictErrorHandlerLogWritesTheLegacyLines(t *testing.T) {
 			name: "abandoned", call: func(e *errorenvelope.Writer, w http.ResponseWriter) {
 				e.ResponseError(w, get().WithContext(canceled), errors.New("driver: bad connection"))
 			},
+			messages: []string{"Request abandoned by client"}, levels: []string{"info"}, status: 499,
+		},
+		{
+			name: "cancelled below a live request", call: func(e *errorenvelope.Writer, w http.ResponseWriter) {
+				e.ResponseError(w, get(), context.Canceled)
+			},
 			messages: []string{"Request abandoned by client"}, levels: []string{"warn"}, status: 499,
 		},
 		{
