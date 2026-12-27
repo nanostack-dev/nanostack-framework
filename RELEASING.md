@@ -218,6 +218,15 @@ go tool nanostack gen
 
 - A consumer goes back to the last good version with `go get <module>@<version>`, then `go mod tidy`.
 
+## Upgrade from v0.23.0-beta.11
+
+Root `v0.23.0-beta.12` logs a request the client left at info, and fails the start on a malformed `migrations` or `pglock` section ([CHANGELOG.md](CHANGELOG.md#v0230-beta12)). The other modules keep their tags.
+
+1. Bump: `go get github.com/nanostack-dev/nanostack-framework@v0.23.0-beta.12 && go mod tidy`.
+2. Tests that pin the warn level of "Request abandoned by client", or of an error line under a cancelled request context, now read info.
+3. A log handler that detaches the context must run after any rule that calls `log.ClientLeft`.
+4. Alerts and saved searches that look for cancelled requests must not filter on warn.
+
 ## Upgrade from v0.23.0-beta.10
 
 Root `v0.23.0-beta.11` and `pkg/functional/v0.23.0-beta.2` remove packages and types that no service imports, and root and `gen/v0.23.0-beta.12` fix bugs ([CHANGELOG.md](CHANGELOG.md#v0230-beta11-genv0230-beta12-and-pkgfunctionalv0230-beta2)). `db` keeps `db/v0.23.0-beta.6`.
