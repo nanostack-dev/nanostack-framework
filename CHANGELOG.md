@@ -2,6 +2,20 @@
 
 One section per module and version, newest first. Each section uses Added, Changed, Deprecated, Removed and Fixed. [RELEASING.md](RELEASING.md) gives the release steps and the upgrade notes. A "Next release" section holds merged changes that no tag has yet.
 
+## v0.23.0-beta.12
+
+Root only. Upgrade with [RELEASING.md](RELEASING.md#upgrade-from-v0230-beta11). `db`, `pkg/functional`, `gen` and `s3` keep `db/v0.23.0-beta.6`, `pkg/functional/v0.23.0-beta.2`, `gen/v0.23.0-beta.12` and `s3/v0.23.0-beta.1`.
+
+### Added
+- `core/log.ClientLeft(ctx, err)` reports that `err` is the cancellation of `ctx` itself: the client closed the request.
+- `modules/config`: `ErrKeyNotFound`, the error `LoadConfig` wraps for a missing section. The message stays the same.
+
+### Changed
+- A request the client left logs at Info, not Warn: the lines of `core/log.Error`, `ErrorTo` and `ErrorStatusTo`, the request summary without `LegacySummary`, "Request abandoned by client" of `errorenvelope.StrictErrorHandlerLog`, and the read and write failures of `redis/nanoredis/cache`. One closed page logged up to 50 warn lines. A deadline, a cancellation below a live context and a context cancelled with a cause stay Warn. `LevelFor` does not see the context and does not change.
+
+### Fixed
+- `modules/migrations` and `modules/pglock` fail the start on a malformed value in their section, such as `leaseDuration: 30` (no unit) or a non-boolean `enabled`. They kept the default and logged nothing. A missing section still takes the defaults, and `false` or a zero value is still accepted.
+
 ## s3/v0.23.0-beta.1
 
 A new module, `github.com/nanostack-dev/nanostack-framework/s3`. It requires root `v0.23.0-beta.11`. The other modules do not change.
@@ -11,22 +25,6 @@ A new module, `github.com/nanostack-dev/nanostack-framework/s3`. It requires roo
 - `s3/s3test`: a versitygw container for tests, and a store of its own that a test can pause or stop.
 - A guide to run the store on a laptop and on a server's own disk, with the same code as on a provider.
 - A contract suite that runs on any store that `S3_TEST_*` names.
-
-## Next release: cancelled requests log at info (root)
-
-### Added
-- `core/log.ClientLeft(ctx, err)` reports that `err` is the cancellation of `ctx` itself: the client closed the request.
-
-### Changed
-- A request the client left logs at Info, not Warn: the lines of `core/log.Error`, `ErrorTo` and `ErrorStatusTo`, the request summary without `LegacySummary`, "Request abandoned by client" of `errorenvelope.StrictErrorHandlerLog`, and the read and write failures of `redis/nanoredis/cache`. One closed page logged up to 50 warn lines. A deadline, a cancellation below a live context and a context cancelled with a cause stay Warn. `LevelFor` does not see the context and does not change.
-
-## Next release: config errors (root)
-
-### Added
-- `modules/config`: `ErrKeyNotFound`, the error `LoadConfig` wraps for a missing section. The message stays the same.
-
-### Fixed
-- `modules/migrations` and `modules/pglock` fail the start on a malformed value in their section, such as `leaseDuration: 30` (no unit) or a non-boolean `enabled`. They kept the default and logged nothing. A missing section still takes the defaults, and `false` or a zero value is still accepted.
 
 ## v0.23.0-beta.11, gen/v0.23.0-beta.12 and pkg/functional/v0.23.0-beta.2
 
