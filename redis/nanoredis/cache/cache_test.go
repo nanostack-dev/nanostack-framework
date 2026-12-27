@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nanostack-dev/nanostack-framework/core/log/logtest"
 	"github.com/nanostack-dev/nanostack-framework/redis/nanoredis/cache"
 )
 
@@ -263,6 +264,43 @@ func TestCacheGetOrElse(t *testing.T) {
 			t.Fatal("corrupt entry was not overwritten; the key stays poisoned until TTL")
 		}
 	})
+}
+
+// canceledStore fails every call as a client does whose context is cancelled.
+type canceledStore struct{ cache.Store }
+
+func (canceledStore) Get(context.Context, string) (string, error) { return "", context.Canceled }
+
+func (canceledStore) Set(context.Context, string, string, time.Duration) error {
+	return context.Canceled
+}
+
+func TestCacheLogsAClientThatLeftAtInfo(t *testing.T) {
+	t.Parallel()
+	canceled, cancel := context.WithCancel(t.Context())
+	cancel()
+	for name, tt := range map[string]struct {
+		ctx  context.Context //nolint:containedctx // the context is the input under test
+		want slog.Level
+	}{
+		"client left":  {canceled, slog.LevelInfo},
+		"live context": {t.Context(), slog.LevelWarn},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			logger, rec := logtest.New()
+			c, err := cache.New[product](canceledStore{cache.NoOp()}, "product", time.Minute, logger)
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, err = c.Key("p1").GetOrElse(tt.ctx, func() (*product, error) { return &product{ID: "p1"}, nil })
+			if err != nil {
+				t.Fatal(err)
+			}
+			rec.AssertLogged(t, tt.want, "failed to read from cache, loading directly")
+			rec.AssertLogged(t, tt.want, "failed to write to cache")
+		})
+	}
 }
 
 func TestCacheSetRejectsNil(t *testing.T) {

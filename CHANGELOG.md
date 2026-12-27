@@ -12,6 +12,14 @@ A new module, `github.com/nanostack-dev/nanostack-framework/s3`. It requires roo
 - A guide to run the store on a laptop and on a server's own disk, with the same code as on a provider.
 - A contract suite that runs on any store that `S3_TEST_*` names.
 
+## Next release: cancelled requests log at info (root)
+
+### Added
+- `core/log.ClientLeft(ctx, err)` reports that `err` is the cancellation of `ctx` itself: the client closed the request.
+
+### Changed
+- A request the client left logs at Info, not Warn: the lines of `core/log.Error`, `ErrorTo` and `ErrorStatusTo`, the request summary without `LegacySummary`, "Request abandoned by client" of `errorenvelope.StrictErrorHandlerLog`, and the read and write failures of `redis/nanoredis/cache`. One closed page logged up to 50 warn lines. A deadline, a cancellation below a live context and a context cancelled with a cause stay Warn. `LevelFor` does not see the context and does not change.
+
 ## Next release: config errors (root)
 
 ### Added

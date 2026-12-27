@@ -106,7 +106,7 @@ func TestWriterLogLevels(t *testing.T) {
 		},
 		{"modelled server error", httptest.NewRequest(http.MethodGet, "/", nil), fault.Internal("DB", "db"), "ERROR"},
 		{"abandoned request", httptest.NewRequest(http.MethodGet, "/", nil).WithContext(ctx),
-			errors.New("driver: bad connection"), "WARN"},
+			errors.New("driver: bad connection"), "INFO"},
 		{"search page out of range", httptest.NewRequest(http.MethodPost, "/", nil),
 			fmt.Errorf("search: %w", dbsearch.ErrInvalidLimit), "DEBUG"},
 		{"search with no tenant scope", httptest.NewRequest(http.MethodPost, "/", nil),

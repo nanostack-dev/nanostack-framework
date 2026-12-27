@@ -171,6 +171,8 @@ The left column lists every zerolog and `pkg/log` idiom in echopoint at `c6f1cb2
 | `log.LevelFor(err)` | `log.LevelFor(err)`, now a `slog.Level` |
 | `log.IsContextError(err)` | `log.IsContextError(err)` |
 
+When the context passed to `Error`, `ErrorTo` or `ErrorStatusTo` is itself cancelled and `err` is that cancellation, the client left and the line is Info (`ClientLeft`). A deadline, a cancellation below a live context and a context cancelled with a cause keep the level of `LevelFor`. A line that picks its own level calls `ClientLeft` to follow the same rule.
+
 `LevelFor` applies these rules in order: cancellation and deadline are Warn, and so is a PostgreSQL statement cancelled at the client's request (see below); an error with a `Level() slog.Level` method anywhere in its chain picks its own level; an error with a `ProblemStatus()` from 400 to 499 (the status method of `core/fault`'s `Described`, which `pkg/fault.Error` also has) is Debug; everything else is Error. Two points differ from `pkg/log`, which made every `ProblemStatus() < 500` Debug: the `Level()` method is new, and a status below 400, such as 200 or 302, is now Error, because only 400 to 599 counts as an HTTP error status (`fault.IsErrorStatus`). A `core/fault` `Described` with an empty `ProblemType()` also counts as no status (`fault.Valid`), as the problem writer renders it as a 500; the legacy `pkg/fault.Error`, which has no `ProblemType()`, needs only the status. `LevelFor` imports neither `db/search` nor a database driver, and still keeps the two rules of `pkg/log`:
 
 - `db/search` client errors (`ErrInvalidCursor`, `ErrCursorWithOffset`, `ErrUnknownSort`) have a `Level()` method that returns `slog.LevelDebug`, so they log at Debug through any wrapping. They carry no status: the transport maps each to its own 400 code.
@@ -228,7 +230,7 @@ Update the Grafana queries, alert rules and gate flows that parse log lines in t
 | durations | milliseconds, float | nanoseconds, integer |
 | request summary message | `GET /flows/123 -> 200 (2.5ms)` | `http request`, a constant; the details are attributes, and the new `route` attribute holds the pattern. `LegacySummary` keeps the zerolog message |
 | time | RFC 3339 in whole seconds | RFC 3339 with nanoseconds, unless `WireLegacy` |
-| request summary level | Error on 5xx | also Warn, with `client_canceled=true`, when the client disconnected |
+| request summary level | Error on 5xx | Info, with `client_canceled=true`, when the client disconnected; Warn when the request deadline expired |
 | `operation` | from `log.Op` | gone; use `source.function` |
 | request summary `query` | the raw query string | a group, one attribute per parameter (`query.page`), secret parameters `[REDACTED]` |
 | request summary on panic | no line | Error, `panic=<value>`, status 500 or the status already written |

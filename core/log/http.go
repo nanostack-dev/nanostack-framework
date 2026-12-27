@@ -318,9 +318,9 @@ func redactedQuery(rawQuery string) string {
 
 // summaryLevel picks the summary line's level. A panic is Error, except
 // http.ErrAbortHandler, which aborts a response on purpose. A cancelled
-// request context means the client disconnected; that is checked before the
-// status, because a handler that gives up on a cancelled context often
-// answers 5xx. With legacy (HTTPOptions.LegacySummary) a cancelled request
+// request context means the client disconnected and is Info, and an expired one
+// is Warn; both are checked before the status, because a handler that gives up
+// on a done context often answers 5xx. With legacy (HTTPOptions.LegacySummary) a cancelled request
 // takes the level of its status, and only a status from 500 to 599 is Error,
 // as the zerolog request log did.
 func summaryLevel(r *http.Request, recorder *statusRecorder, status int, legacy bool) slog.Level {
@@ -329,6 +329,8 @@ func summaryLevel(r *http.Request, recorder *statusRecorder, status int, legacy 
 		return slog.LevelWarn
 	case recorder.panicked:
 		return slog.LevelError
+	case !legacy && ClientLeft(r.Context(), r.Context().Err()):
+		return slog.LevelInfo
 	case !legacy && r.Context().Err() != nil:
 		return slog.LevelWarn
 	case legacy && status > maxServerErrorStatus:

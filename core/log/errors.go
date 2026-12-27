@@ -29,7 +29,8 @@ func Err(err error) slog.Attr {
 //     service did not fail. So is a statement the database cancelled at the
 //     client's request (see IsContextError). They are checked first, because
 //     a cancelled request often also carries a wrapper from the layer that
-//     gave up.
+//     gave up. Error, ErrorTo and ErrorStatusTo also know the context: they
+//     log the cancellation of that context at Info (see ClientLeft).
 //   - An error that implements slog.Leveler (a Level() slog.Level method)
 //     anywhere in its chain picks its own level. A package whose errors are
 //     the caller's fault, such as an invalid search cursor, uses this.
@@ -77,6 +78,21 @@ func levelFor(err error, status int) slog.Level {
 // IsQueryCanceled does.
 func IsContextError(err error) bool {
 	return errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) || isQueryCanceled(err)
+}
+
+// ClientLeft reports whether err is the cancellation of ctx itself: the client
+// closed the request, so nobody waits for the answer. Error, ErrorTo and
+// ErrorStatusTo log such an error at Info. A page that is closed or reloaded
+// cancels all its open reads at once, and each one can log several lines.
+//
+// It is false when something else stopped the work, and the level stays Warn:
+// a deadline (also when the database reports it as a cancelled statement), a
+// cancellation below a context that is still live, and a context cancelled
+// with a cause, such as an errgroup whose sibling failed.
+func ClientLeft(ctx context.Context, err error) bool {
+	return errors.Is(ctx.Err(), context.Canceled) &&
+		errors.Is(context.Cause(ctx), context.Canceled) &&
+		IsContextError(err) && !errors.Is(err, context.DeadlineExceeded)
 }
 
 // sqlStateError is a database driver error that names its SQLSTATE.
@@ -132,7 +148,8 @@ func httpStatus(err error) int {
 	return 0
 }
 
-// Error logs msg with err on the default logger, at the level LevelFor picks.
+// Error logs msg with err on the default logger, at the level LevelFor picks,
+// or at Info when the client left (see ClientLeft).
 // The line carries err under KeyError and, when err has an HTTP status, that
 // status under "status". args are extra attributes, as for slog.Log.
 //
@@ -154,8 +171,8 @@ func ErrorTo(ctx context.Context, logger *slog.Logger, err error, msg string, ar
 // ErrorStatusTo is ErrorTo for an error whose HTTP response status the caller
 // already chose, such as the problem writer, which also answers errors that
 // carry no status (a 500, or a 499 for a cancelled request). The level follows
-// the rules of LevelFor with that status, and the line carries it under
-// "status". A nil logger means slog.Default().
+// the rules of LevelFor with that status, or is Info when the client left, and
+// the line carries the status under "status". A nil logger means slog.Default().
 func ErrorStatusTo(ctx context.Context, logger *slog.Logger, err error, status int, msg string, args ...any) {
 	if logger == nil {
 		logger = slog.Default()
@@ -170,6 +187,9 @@ const errorCallerSkip = 3
 // logError writes the record; status 0 means none.
 func logError(ctx context.Context, logger *slog.Logger, err error, status int, msg string, args []any) {
 	level := levelFor(err, status)
+	if ClientLeft(ctx, err) {
+		level = slog.LevelInfo
+	}
 	if !logger.Enabled(ctx, level) {
 		return
 	}

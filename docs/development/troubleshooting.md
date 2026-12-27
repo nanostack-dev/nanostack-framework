@@ -22,7 +22,7 @@ An SSE or other streaming response delivers events for the server's `WriteTimeou
 
 ## A client disconnect logs at error level
 
-`lib/pq` reports a canceled query context as SQLSTATE `57014` "canceling statement due to user request". The error does not wrap `context.Canceled`. Log through `log.Error(ctx, err)` or `log.Event`: `log.LevelFor` uses [`pgerr.IsQueryCanceled`](../../pkg/db/pgerr/README.md) and picks warn level. A direct `.Error().Err(err)` call bypasses that rule. Verify with `go test ./pkg/log`.
+`lib/pq` reports a canceled query context as SQLSTATE `57014` "canceling statement due to user request". The error does not wrap `context.Canceled`. Log through `log.Error(ctx, err)` or `log.Event`: `log.LevelFor` uses [`pgerr.IsQueryCanceled`](../../pkg/db/pgerr/README.md) and picks warn level. With `core/log`, `log.Error(ctx, err, msg)` logs it at info when `ctx` itself was cancelled (`log.ClientLeft`). A direct `.Error().Err(err)` call bypasses that rule. Verify with `go test ./pkg/log`.
 
 ## A migration fails with deadlock detected
 
